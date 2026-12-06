@@ -19,10 +19,10 @@
 </div>
 
 1. **Download** the jar from the Download tab (or build it yourself).
-2. **Drop** the **same** jar into the server's `plugins/` folder — on **Paper/Spigot** and/or on **Velocity** (it detects the platform by itself).
-3. **Restart** the server (do not use `/reload` in production) — `config.yml`, `webhooks.yml`, `motd.yml`, `whitelist.yml` and the `lang/` folder are generated.
+2. **Drop** the **same** jar into the server's `plugins/` folder - on **Paper/Spigot** and/or on **Velocity** (it detects the platform by itself).
+3. **Restart** the server (do not use `/reload` in production) - `config.yml`, `webhooks.yml`, `motd.yml`, `whitelist.yml` and the `lang/` folder are generated.
 4. **Paste** your free [ProxyCheck.io](https://proxycheck.io/) key into `plugins/HucznyAntiVPN/config.yml` (`api-key`).
-5. Run `/antivpn reload`, then check `/antivpn status` and the console — `API key: configured` and no `Could not connect to …` warning means you are protected.
+5. Run `/antivpn reload`, then check `/antivpn status` and the console - `API key: configured` and no `Could not connect to …` warning means you are protected.
 
 <div align="center">
 
@@ -30,11 +30,11 @@
 
 </div>
 
-- **Every connection is verified** before the player joins (Paper pre-login, Velocity pre-login) — no client mod, no resource pack
-- **Block VPN, Proxy, Tor and Datacenter/Hosting** — everything ProxyCheck flags as `proxy: yes` is blocked, the datacenter `type` list (`Hosting`, `Datacenter`, `VPS`, `Business`, ...) is fully configurable and an optional `block-risk` threshold blocks anything with a high risk score
-- **One JAR for Paper/Spigot and Velocity** — same file everywhere, nothing extra to download
-- **Choose what happens when the API dies** — `fail-mode: OPEN` lets players in, `CLOSED` keeps them out
-- **Your API quota is safe** — one request per IP (parallel logins share it), a JSON/MySQL cache and a backoff after the rate limit
+- **Every connection is verified** before the player joins (Paper pre-login, Velocity pre-login) - no client mod, no resource pack
+- **Block VPN, Proxy, Tor and Datacenter/Hosting** - everything ProxyCheck flags as `proxy: yes` is blocked, the datacenter `type` list (`Hosting`, `Datacenter`, `VPS`, `Business`, ...) is fully configurable and an optional `block-risk` threshold blocks anything with a high risk score
+- **One JAR for Paper/Spigot and Velocity** - same file everywhere, nothing extra to download
+- **Choose what happens when the API dies** - `fail-mode: OPEN` lets players in, `CLOSED` keeps them out
+- **Your API quota is safe** - one request per IP (parallel logins share it), a JSON/MySQL cache and a backoff after the rate limit
 - **Whitelist IPs, players and whole ASNs** (mobile carriers) straight from the game
 - **Staff alerts + Discord webhooks** with embeds, placeholders and multiple URLs
 - **Custom MOTD** shown to addresses already known as VPN
@@ -45,11 +45,11 @@
 
 </div>
 
-- **Standalone** — no other plugins are required (a permissions plugin is recommended though). The only external piece is a **free ProxyCheck.io API key** (1000 checks/day with a key, 100 without).
+- **Standalone** - no other plugins are required (a permissions plugin is recommended though). The only external piece is a **free ProxyCheck.io API key** (1000 checks/day with a key, 100 without).
 - **Paper** is recommended (full MOTD support: `version-name`, `max-players`, `hide-players`). **Spigot** works too, just without the version-name part of the MOTD.
 - Built on **Java 21**, targeting **Paper/Spigot 1.21.x** and **Velocity 3.3+** (Java 21 or newer is required).
-- **Behind a proxy, run the jar on the proxy** (Velocity) — that is the only setup where the check sees the player's real address instead of the proxy's.
-- **Never set `settings.bungeecord: true` in the backend's `spigot.yml`** — that is legacy BungeeCord forwarding and the plugin then only sees the proxy address (`127.0.0.1`), so nothing gets blocked. With **Velocity `player-info-forwarding-mode = "modern"`** keep `settings.bungeecord: false` on the backend and enable `proxies.velocity.enabled: true` in `config/paper-global.yml`.
+- **Behind a proxy, run the jar on the proxy** (Velocity) - that is the only setup where the check sees the player's real address instead of the proxy's.
+- **Never set `settings.bungeecord: true` in the backend's `spigot.yml`** - that is legacy BungeeCord forwarding and the plugin then only sees the proxy address (`127.0.0.1`), so nothing gets blocked. With **Velocity `player-info-forwarding-mode = "modern"`** keep `settings.bungeecord: false` on the backend and enable `proxies.velocity.enabled: true` in `config/paper-global.yml`.
 - You can also look at our [bStats](https://bstats.org/plugin/bukkit/HucznyAntiVPN/35901) page to see where the plugin is used.
 
 <div align="center">
@@ -58,15 +58,15 @@
 
 </div>
 
-- **Try the check without waiting for a player** — `/antivpn check <ip|player>` prints country, ASN and the verdict instantly
-- **See what the plugin is doing** — `/antivpn status` shows cache size, TTL, cache hits, API errors, in-flight checks and fail-mode
-- **Inspect and clean the cache** — `/antivpn cache info <ip|player>` and `/antivpn clearcache <ip|all>`
-- Use **JSON (default) or MySQL** — the MySQL JDBC driver is **bundled**, nothing else to install
-- **Shared cache** — when both Paper and Velocity point at the same MySQL database they never check the same address twice
+- **Try the check without waiting for a player** - `/antivpn check <ip|player>` prints country, ASN and the verdict instantly
+- **See what the plugin is doing** - `/antivpn status` shows cache size, TTL, cache hits, API errors, in-flight checks and fail-mode
+- **Inspect and clean the cache** - `/antivpn cache info <ip|player>` and `/antivpn clearcache <ip|all>`
+- Use **JSON (default) or MySQL** - the MySQL JDBC driver is **bundled**, nothing else to install
+- **Shared cache** - when both Paper and Velocity point at the same MySQL database they never check the same address twice
 - API failures are **never cached as "clean"**, so an outage cannot create a permanent hole in your protection
 - **Backoff** after a rate limit (`backoff-seconds`), so you stop hammering the API and recover on your own
 - Easily **reload the whole configuration** (config, messages, whitelist, webhooks, MOTD) with one command, no restart required
-- Fully **translated messages** in `lang/` (`en`, `pl`) with **in-game switching** — `/antivpn lang pl`
+- Fully **translated messages** in `lang/` (`en`, `pl`) with **in-game switching** - `/antivpn lang pl`
 - bStats is working but you can always disable it in `plugins/bStats/config.yml`
 - **Tab completion** on every sub-command, including `/antivpn` → `whitelist` → `asn` → `add`
 
@@ -115,11 +115,11 @@ Every message above (including the help lines) is editable in `lang/<code>.yml`.
 
 </div>
 
-1. **Whitelist first** — a whitelisted address, player name, ASN or the `antivpn.bypass` permission ends the check with a pass (the ASN list even wins over a positive VPN verdict).
-2. **Cache second** — a fresh entry (younger than `cache.hours`) is used, so the API is not touched at all.
-3. **Coalescing** — parallel logins from the same address wait for the **one** request that is already in flight.
-4. **API** — ProxyCheck returns `proxy`, `type`, `risk`, `country` and `asn`. The verdict is blocked when **any** of these is true: `proxy: yes`, the `type` is listed in `block-types` (only while `block-datacenter` is on), or the `risk` score reaches `block-risk`. The verdict is then cached.
-5. **Failure** — timeouts, network errors and rate limits are handled by `fail-mode` and are **not** written to the cache.
+1. **Whitelist first** - a whitelisted address, player name, ASN or the `antivpn.bypass` permission ends the check with a pass (the ASN list even wins over a positive VPN verdict).
+2. **Cache second** - a fresh entry (younger than `cache.hours`) is used, so the API is not touched at all.
+3. **Coalescing** - parallel logins from the same address wait for the **one** request that is already in flight.
+4. **API** - ProxyCheck returns `proxy`, `type`, `risk`, `country` and `asn`. The verdict is blocked when **any** of these is true: `proxy: yes`, the `type` is listed in `block-types` (only while `block-datacenter` is on), or the `risk` score reaches `block-risk`. The verdict is then cached.
+5. **Failure** - timeouts, network errors and rate limits are handled by `fail-mode` and are **not** written to the cache.
 
 <div align="center">
 
@@ -164,7 +164,7 @@ storage:
 
 `block-datacenter` is the **master switch** for the `type` field: with `false` the whole `block-types` list is ignored, as there is nothing to match against. The `proxy: yes` flag and `block-risk` do **not** depend on it.
 
-So if one category should be allowed — corporate players showing up as `Business`, for example — remove that entry from `block-types`. Turning `block-datacenter` off instead would also stop blocking `Hosting`, `Datacenter` and `VPS`.
+So if one category should be allowed - corporate players showing up as `Business`, for example - remove that entry from `block-types`. Turning `block-datacenter` off instead would also stop blocking `Hosting`, `Datacenter` and `VPS`.
 
 ### Business and datacenter addresses (`risk: 0`)
 
@@ -174,11 +174,11 @@ Some of the most common VPN exits are sold as **business** or hosting space, and
 { "proxy": "no", "type": "Business", "risk": 0 }
 ```
 
-A check that only looks at `proxy` (or only at the risk score) would let such an address in — the VPN flag is `no` and the risk is `0`. That is why `type` is compared with `block-types` and `Business` ships in the default list. If players behind a company network should be allowed, remove `Business` from the list (or whitelist their ASN).
+A check that only looks at `proxy` (or only at the risk score) would let such an address in - the VPN flag is `no` and the risk is `0`. That is why `type` is compared with `block-types` and `Business` ships in the default list. If players behind a company network should be allowed, remove `Business` from the list (or whitelist their ASN).
 
 `block-risk` is the second safety net and works independently of the VPN flag: with `block-risk: 33` every address whose score is **33 or higher** is refused, `0` disables the rule, and an address with an unknown score is never blocked by it.
 
-> Changing `detection` settings only affects **new** lookups — cached verdicts live for `cache.hours`. Run `/antivpn clearcache all` (or `/antivpn reload`, which also reloads the config) after editing them, otherwise an address that was allowed before stays allowed until its entry expires.
+> Changing `detection` settings only affects **new** lookups - cached verdicts live for `cache.hours`. Run `/antivpn clearcache all` (or `/antivpn reload`, which also reloads the config) after editing them, otherwise an address that was allowed before stays allowed until its entry expires.
 
 ### Fail mode
 
@@ -196,9 +196,9 @@ API errors are **never** saved as a clean result, so they cannot create a lastin
 
 </div>
 
-- **JSON (default)** — `plugins/HucznyAntiVPN/cache/cache.json`, written atomically (`.tmp` → rename) and saved every 5 minutes. Zero setup.
-- **MySQL** — set `storage.type: MYSQL`. The **JDBC driver is bundled** in the JAR, the `vpn_cache` table is created automatically, and if the connection fails the plugin logs the reason and falls back to JSON instead of breaking logins. The **database itself must exist** (`CREATE DATABASE hucznyantivpn;`) — the plugin only creates the table inside it. TLS and MySQL 8/9 authentication (`caching_sha2_password`) are handled for you, so no extra JDBC parameters are needed in the config.
-- **Shared cache** — point Paper and Velocity at the same database and one verdict serves both (e.g. proxy and backend).
+- **JSON (default)** - `plugins/HucznyAntiVPN/cache/cache.json`, written atomically (`.tmp` → rename) and saved every 5 minutes. Zero setup.
+- **MySQL** - set `storage.type: MYSQL`. The **JDBC driver is bundled** in the JAR, the `vpn_cache` table is created automatically, and if the connection fails the plugin logs the reason and falls back to JSON instead of breaking logins. The **database itself must exist** (`CREATE DATABASE hucznyantivpn;`) - the plugin only creates the table inside it. TLS and MySQL 8/9 authentication (`caching_sha2_password`) are handled for you, so no extra JDBC parameters are needed in the config.
+- **Shared cache** - point Paper and Velocity at the same database and one verdict serves both (e.g. proxy and backend).
 
 <div align="center">
 
@@ -208,7 +208,7 @@ API errors are **never** saved as a clean result, so they cannot create a lastin
 
 Everything lives in `webhooks.yml`: enable/disable, server name, bot name and avatar, multiple URLs, and one embed per event. Available placeholders: `{PLAYER}`, `{IP}`, `{COUNTRY}`, `{ASN}`, `{SERVER}`, `{DATE}`, `{TIME}`.
 
-Per event you can configure: `title`, `description`, `color` (name or hex), `thumbnail`, `image`, `footer`, `footer-icon`, `fields` (name/value/inline) and `ping`. Test it with `/antivpn testwebhook vpn-block` — the placeholder URL (`PASTE_YOUR_WEBHOOK_HERE`) is ignored until you replace it, so a fresh install never spams anything.
+Per event you can configure: `title`, `description`, `color` (name or hex), `thumbnail`, `image`, `footer`, `footer-icon`, `fields` (name/value/inline) and `ping`. Test it with `/antivpn testwebhook vpn-block` - the placeholder URL (`PASTE_YOUR_WEBHOOK_HERE`) is ignored until you replace it, so a fresh install never spams anything.
 
 <div align="center">
 
@@ -231,7 +231,7 @@ plugins/HucznyAntiVPN/
    └─ pl.yml   -> Polski
 ```
 
-- Switch in game with `/antivpn lang pl` — the choice is saved into `config.yml` **without destroying your comments**, or set `language: "pl"` by hand.
+- Switch in game with `/antivpn lang pl` - the choice is saved into `config.yml` **without destroying your comments**, or set `language: "pl"` by hand.
 - A missing key in the chosen file is taken from `en.yml`, so a translation does not have to be complete.
 - Want another language? Copy `en.yml` as e.g. `de.yml`, translate it and register the code in `LanguageCatalog` (`pl.hukalan.antivpn.universal.lang`). The list is shared by Paper and Velocity.
 
@@ -241,9 +241,9 @@ plugins/HucznyAntiVPN/
 
 </div>
 
-Anonymous statistics (version, platform, server count) are sent through [bStats](https://bstats.org/plugin/bukkit/HucznyAntiVPN/35901) — ID `35901`. The library is shaded into `pl.hukalan.antivpn.universal.libs.bstats` and works on Paper and Velocity. Custom charts: `databaseType` (`MySQL` / `JSON file`) and `languageUsed` (`en` / `pl`).
+Anonymous statistics (version, platform, server count) are sent through [bStats](https://bstats.org/plugin/bukkit/HucznyAntiVPN/35901) - ID `35901`. The library is shaded into `pl.hukalan.antivpn.universal.libs.bstats` and works on Paper and Velocity. Custom charts: `databaseType` (`MySQL` / `JSON file`) and `languageUsed` (`en` / `pl`).
 
-Opt out any time: `plugins/bStats/config.yml` → `enabled: false`. The plugin works perfectly without internet — metrics are fully optional and never block a login.
+Opt out any time: `plugins/bStats/config.yml` → `enabled: false`. The plugin works perfectly without internet - metrics are fully optional and never block a login.
 
 <div align="center">
 
@@ -251,14 +251,14 @@ Opt out any time: `plugins/bStats/config.yml` → `enabled: false`. The plugin w
 
 </div>
 
-- **Nothing is blocked behind a proxy** — the plugin sees the proxy address (`127.0.0.1`), not the player's. Install the jar on the **Velocity** proxy. If you keep it on the backend, `settings.bungeecord: true` in `spigot.yml` (legacy BungeeCord forwarding) has to stay `false`, while Velocity uses `player-info-forwarding-mode = "modern"` and the backend enables `proxies.velocity.enabled: true` in `config/paper-global.yml`.
-- **Upgrading from 1.x** — your old `messages.yml` is moved into `lang/` automatically and a copy is kept as `messages.yml.old`, so nothing you translated is lost.
-- **`API key: MISSING!` in `/antivpn status`** — the placeholder key was not replaced or `/antivpn reload` was not run.
-- **A player on a "business"/corporate IP gets through** — ProxyCheck reports those as `proxy: no`, `type: Business`, `risk: 0`. Keep `Business` in `detection.block-types` (default) and/or set `detection.block-risk`; whitelist the ASN of a company you trust instead of dropping the whole rule.
-- **Mobile players (LTE/5G, CGNAT) get kicked** — add their ASN (`/antivpn whitelist asn add AS12345`) instead of disabling the protection.
-- **A legit player is blocked once** — `/antivpn whitelist add <player>` or give `antivpn.bypass`; the cached verdict can also be cleared with `/antivpn clearcache <ip>`.
-- **`Could not connect to MySQL … falling back to JSON`** — logins keep working on the JSON cache, but the shared cache is off. The console line now contains the real cause together with the `user@host:port/database` it tried: `Unknown database` → create it (`CREATE DATABASE hucznyantivpn;`), `Access denied` → wrong user/password or missing privileges, `Communications link failure` / `Connection refused` → nothing is listening there (service down, wrong port, firewall). Fix `storage.mysql` and run `/antivpn reload` — it reconnects immediately; `/antivpn status` shows `JSON (MySQL unavailable)` until then.
-- **Logins feel slow** — lower `api.timeout-seconds` and/or raise `max-concurrent-checks`; with a warm cache no request is made at all.
+- **Nothing is blocked behind a proxy** - the plugin sees the proxy address (`127.0.0.1`), not the player's. Install the jar on the **Velocity** proxy. If you keep it on the backend, `settings.bungeecord: true` in `spigot.yml` (legacy BungeeCord forwarding) has to stay `false`, while Velocity uses `player-info-forwarding-mode = "modern"` and the backend enables `proxies.velocity.enabled: true` in `config/paper-global.yml`.
+- **Upgrading from 1.x** - your old `messages.yml` is moved into `lang/` automatically and a copy is kept as `messages.yml.old`, so nothing you translated is lost.
+- **`API key: MISSING!` in `/antivpn status`** - the placeholder key was not replaced or `/antivpn reload` was not run.
+- **A player on a "business"/corporate IP gets through** - ProxyCheck reports those as `proxy: no`, `type: Business`, `risk: 0`. Keep `Business` in `detection.block-types` (default) and/or set `detection.block-risk`; whitelist the ASN of a company you trust instead of dropping the whole rule.
+- **Mobile players (LTE/5G, CGNAT) get kicked** - add their ASN (`/antivpn whitelist asn add AS12345`) instead of disabling the protection.
+- **A legit player is blocked once** - `/antivpn whitelist add <player>` or give `antivpn.bypass`; the cached verdict can also be cleared with `/antivpn clearcache <ip>`.
+- **`Could not connect to MySQL … falling back to JSON`** - logins keep working on the JSON cache, but the shared cache is off. The console line now contains the real cause together with the `user@host:port/database` it tried: `Unknown database` → create it (`CREATE DATABASE hucznyantivpn;`), `Access denied` → wrong user/password or missing privileges, `Communications link failure` / `Connection refused` → nothing is listening there (service down, wrong port, firewall). Fix `storage.mysql` and run `/antivpn reload` - it reconnects immediately; `/antivpn status` shows `JSON (MySQL unavailable)` until then.
+- **Logins feel slow** - lower `api.timeout-seconds` and/or raise `max-concurrent-checks`; with a warm cache no request is made at all.
 
 <div align="center">
 
@@ -267,7 +267,7 @@ Opt out any time: `plugins/bStats/config.yml` → `enabled: false`. The plugin w
 </div>
 
 1. **Requirements:** JDK 21+ and Maven 3.9+.
-2. `mvn -B clean verify -f universal/pom.xml` — runs the unit tests and produces `universal/target/HucznyAntiVPN-<version>.jar` (~2.9 MB, MySQL driver + bStats shaded in).
+2. `mvn -B clean verify -f universal/pom.xml` - runs the unit tests and produces `universal/target/HucznyAntiVPN-<version>.jar` (~2.9 MB, MySQL driver + bStats shaded in).
 3. `mvn -B test -f universal/pom.xml` alone runs only the unit tests (52 tests, no server and no API key required).
 
 The code is split into `api/`, `cache/`, `check/`, `lang/` and `platform/` (no Bukkit/Velocity imports, fully unit tested) plus thin `paper/` and `velocity/` adapters. A GitHub Actions workflow builds and tests every push, and the same JAR goes to Paper **and** Velocity.
@@ -278,4 +278,4 @@ The code is split into `api/`, `cache/`, `check/`, `lang/` and `platform/` (no B
 
 </div>
 
-HucznyAntiVPN is part of the **HucznePluginy** organization — feel free to check out our other plugins!
+HucznyAntiVPN is part of the **HucznePluginy** organization - feel free to check out our other plugins!
