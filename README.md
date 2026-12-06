@@ -279,10 +279,3 @@ The code is split into `api/`, `cache/`, `check/`, `lang/` and `platform/` (no B
 </div>
 
 HucznyAntiVPN is part of the **HucznePluginy** organization — feel free to check out our other plugins!
-
-- Author: **hukalan_official**
-- License: **GNU GPL v3.0 or later** (`GPL-3.0-or-later`) — see [LICENSE](LICENSE); the libraries bundled into the JAR and their licenses are listed in [`THIRD-PARTY-NOTICES.md`](THIRD-PARTY-NOTICES.md).
-- Copyleft: if you distribute a modified build, it has to ship its source under the same license — that is what keeps the plugin (and your fixes) free for everyone.
-- Store description (EN + PL) ready for Modrinth: [`MODRINTH.md`](MODRINTH.md)
-
-
