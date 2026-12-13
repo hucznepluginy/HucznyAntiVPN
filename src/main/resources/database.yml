@@ -1,0 +1,10 @@
+storage:
+  # Cache storage type: JSON or MYSQL
+  # JSON needs no setup; MYSQL lets Paper and Velocity share one cache.
+  type: "JSON"
+  mysql:
+    host: "localhost"
+    port: 3306
+    database: "hucznyantivpn"
+    user: "root"
+    password: ""

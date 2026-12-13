@@ -1,0 +1,101 @@
+# Should Discord notifications be sent at all
+enabled: true
+
+# Discord webhook URLs
+# If provided more than one, will be send to all of them
+urls:
+  - "https://discord.com/api/webhooks/PASTE_YOUR_WEBHOOK_HERE"
+
+bot-name: "AntiVPN Guard"
+bot-avatar: "https://mc-heads.net/avatar/MHF_Shield"
+
+# Placeholders: {PLAYER}, {IP}, {COUNTRY}, {ASN}, {SERVER}, {DATE}, {TIME}
+events:
+  # You can use "content" or "embed"
+
+  # If you disable "embed" only the content will be send, therefore the content will be required
+  # If you don't want to use content (embed only) just set it as empty ""
+
+  # You can't ping anyone in the embed, so if you want to actually mention someone (or some role)
+  # then content will be what you want!
+  # To do so, type <@[discord user id]> (example: <@12345678>) to mention user
+  # or <@&[discord role id]> (example: <@&12345678>) to mention role
+  # also if you want to make sure the ping works just send it in discord!
+
+  # If you don't know how embeds works, you can set the test embed (/antivpn webhook-test) and see what you can change
+  # or ask us on our discord server! discord.gg/JpbpRBqSjV feel free to ask!
+
+  vpn-block:
+    enabled: true
+    content: "" # "@here | @everyone | <@12345678> <@&12345678>"
+    embed:
+      enabled: true
+      title: "VPN / Proxy Connection Detected and Blocked"
+      description: "A player tried to join the server through a VPN, proxy or datacenter network."
+      color: "#a83232"
+      thumbnail: "https://mc-heads.net/avatar/{PLAYER}/100"
+      image: ""
+      footer:
+        enabled: true
+        content: "{SERVER} • Protection System"
+        icon: "https://mc-heads.net/avatar/MHF_Shield"
+        timestamp: true
+      fields:
+        - name: "Player"
+          value: "``{PLAYER}``"
+          inline: true
+        - name: "IP address"
+          value: "``{IP}``"
+          inline: true
+        - name: "Location"
+          value: "{COUNTRY}"
+          inline: true
+        - name: "Provider / ASN"
+          value: "{ASN}"
+          inline: false
+        - name: "Event date"
+          value: "{DATE} at {TIME}"
+          inline: false
+  vpn-allow:
+    enabled: false
+    content: ""
+    embed:
+      enabled: true
+      title: "Safe Connection (Clean IP)"
+      description: "A player joined the server from a verified, safe IP address."
+      color: "#32a836"
+      thumbnail: "https://mc-heads.net/avatar/{PLAYER}/100"
+      image: ""
+      footer:
+        enabled: true
+        content: "{SERVER} • Protection System"
+        icon: "https://mc-heads.net/avatar/MHF_Shield"
+        timestamp: true
+      fields:
+        - name: "Player"
+          value: "``{PLAYER}``"
+          inline: true
+        - name: "Country"
+          value: "{COUNTRY}"
+          inline: true
+  test:
+    content: ""
+    embed:
+      enabled: true
+      title: "Discord Webhook Integration Test"
+      description: "Discord notifications for the **HucznyAntiVPN** plugin work correctly!"
+      color: "#3261a8"
+      thumbnail: "https://mc-heads.net/avatar/MHF_Check/100"
+      image: ""
+      footer:
+        enabled: true
+        content: "{SERVER} • Protection System"
+        icon: "https://mc-heads.net/avatar/MHF_Shield"
+        timestamp: true
+      fields:
+        - name: "Sent by"
+          value: "``{PLAYER}``"
+          inline: true
+        - name: "Status"
+          value: "Working correctly"
+          inline: true

@@ -1,0 +1,58 @@
+settings:
+  # The language used in messages
+  # You can create custom languages in 'lang' folder
+  # or edit existing files
+  language: "en"
+
+  # Chat notifications for staff (requires antivpn.notify permission)
+  staff-alerts: true
+
+  # ProxyCheck API key (register for free at https://proxycheck.io)
+  api-key: "YOUR_API_KEY"
+
+  # You can disable bStats in plugins/bStats/config.yml
+
+api:
+  # Timeout of a single ProxyCheck request (seconds)
+  timeout-seconds: 3
+
+  # Maximum amount of parallel API requests
+  max-concurrent-checks: 4
+
+  # What to do when the API is unreachable / rate limited / network error:
+  # OPEN   - let the player in (default, never blocks by accident)
+  # CLOSED - deny the player (safer, but an API outage keeps everyone out)
+  fail-mode: "OPEN"
+
+  # After hitting the rate limit (warning/deny) pause all requests for N seconds
+  backoff-seconds: 60
+
+  # How many minutes to remember uncertain results (error/timeout), 0 = never
+  unknown-cache-minutes: 0
+
+  # How long should the data be cached for? (in hours)
+  keep-cached-for: "24"
+
+detection:
+  # Master switch for the "type" check below: with false the whole block-types
+  # list is ignored (proxy: yes and block-risk keep working on their own).
+  block-datacenter: true
+  # ProxyCheck "type" values treated as datacenter / unwanted networks
+  #
+  # "Business" is here on purpose: corporate and business-class ranges are
+  # reported by ProxyCheck as  proxy: no, type: Business, risk: 0  - so neither
+  # the VPN flag nor the risk score catches them. Remove "Business" if players
+  # behind a company network should be allowed in.
+  block-types:
+    - "Hosting"
+    - "Datacenter"
+    - "VPS"
+    - "Business"
+
+  # Extra safety net: block when the ProxyCheck risk score is at least this value.
+  # 0 disables the rule (only proxy:yes and the block-types list above are used,
+  # and that list only while block-datacenter is true).
+  # Range: 0-100. A sane value is 33-66; anything low starts blocking real players.
+  # Remember that addresses behind VPN providers rarely have a high risk score,
+  # which is why block-types has to cover them as well.
+  block-risk: 0

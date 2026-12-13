@@ -1,0 +1,45 @@
+# Custom MOTD shown to players connecting through a VPN
+# Works on paper & velocity
+enabled: false
+
+# You can use <center> to center the text
+# Color messages by default codes (&a &b &c etc.)
+# or by using custom hex colors (&#FFFFFF &#000000 etc.)
+
+# The actual motd lines
+description:
+  line-1: "<center>&c✘ &f&lYOUR SERVER &c✘"
+  line-2: "<center>&cOUR SYSTEM DETECTED A VPN CONNECTION."
+
+# Player count showed on Motd 
+# custom version-name hides it but you can still see them with some mods
+players:
+  enabled: true
+  online: 0
+  max: 0
+
+# When a player sees the Motd
+# but server version's doesnt match his version (by protocol)
+# it will show a custom text, you can change it there
+version-name:
+  enabled: true
+  text: "&4▲ Blocked"
+  # If you want to always show the custom text
+  # instead of normal players count
+  # you can set a custom protocol (like 1)
+  # which will never be matching any player protocol
+  custom-protocol: 1
+
+# Custom server icon on the motd
+favicon:
+  enabled: true
+  # Single (chooses first from the folder)
+  # Random (chooses random file from the folder)
+  type: "SINGLE"
+
+hover:
+  # Custom - uses the custom text instead of normal players
+  # Vanilla - uses normal vanilla behavior, so players that are on the server
+  # Hide - shows nothing
+  type: "HIDE"
+  text: "server01"

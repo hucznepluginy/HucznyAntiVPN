@@ -1,0 +1,12 @@
+# Here you can add/remove people/ip addresses/network operators to the whitelist
+# You can also add it by using /antivpn whitelist command, it automatically adds everything to this file
+
+# "ip" is whitelisted IP addresses
+# "player" is whitelisted player names
+# "asn" is whitelisted internet operators
+whitelist:
+  - "ip:127.0.0.1"
+  - "player:Notch"
+  - "asn:AS5617"   # Orange Polska
+  - "asn:AS12912"  # T-Mobile
+  - "asn:AS8374"   # Plus
