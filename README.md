@@ -32,26 +32,25 @@
 
 ### Why even use **this plugin** or any other that does **the same**?
 
-First and for most servers the most important:
-- you can't change your address IP by only downloading some random software
-- if you ban someone's ip address, and then they come back with free vpn with a lot of locations, then ipban is useless
+First, and for most servers the most important:
+- You can't change your IP address just by downloading some random software.
+- If you ban someone's IP address and they come back using a free VPN with lots of locations, then an IP ban is useless.
 
-Second and for some servers THAT will be more important:
-- It works like a Antibot - why? - imagine that someone bots your server, 
-- every bot needs a different ip - otherwise you can ban all the bots with one command AND the server 
-- just wont let that many accounts join at the same time from the same IP address
-- without antivpn/antiproxy - you can have 100 ips that works for even $2 - with our antiproxy, those IP will be detected as PROXY and will be just kicked!
+Second, and for some servers THAT will be even more important:
+- It works like a basic Antibot - why? - imagine someone tries to flood your server with bots:
+- Every bot needs a different IP - otherwise you can ban all of them with one command, AND the server simply won't let that many accounts join at the same time from the same IP address.
+- Without an AntiVPN/AntiProxy, someone can get 100 working IPs for even $2 - with our AntiProxy, those IPs will be detected as a PROXY and get kicked right away!
+- *(Note: Keep in mind this isn't a full replacement for a dedicated AntiBot—it blocks cheap proxies and VPNs, though advanced residential IPs might still get through).*
 
-### Why use **our** plugin instead of some **different**?
+### Why use **our** plugin instead of **another** one?
 
-We checked some plugins, for example: KauriVPN - it costs (it has free plan but it has VERY few limits)
-but even though the plugin worked, when i tried to put a lot of bots at the same time, even though they were kicked after some time it WASNT instant
+We checked some other plugins, for example: KauriVPN - it's paid (it has a free plan, but with VERY strict limits), and even though it worked, when I tested a lot of bots at the same time, they weren't kicked instantly.
 
-while HucznyAntiVPN is Free, Open Source so you can change it however you want without any difficulties,
-it even works on Proxy so before any bot can reach your lobby or any different server it will be kicked if needed!
-it uses proxycheck.io which FOR FREE has 1k requests per day, so if you don't exceed 1k total accounts in one day, you're good,
-and if you REALLY need any more, then you can easily buy some better plan 
-(DISCLAIMER: we are NOT connected in any way with them, but we saw that it works and is for most servers free)
+Meanwhile, HucznyAntiVPN is Free and Open Source, so you can modify it however you want without any issues. 
+It even works directly on your Proxy, so before any bot can even reach your lobby or sub-servers, it gets kicked!
+It uses proxycheck.io, which gives you 1k requests per day FOR FREE—so as long as you don't exceed 1k unique joins in a single day, you're good. 
+And if you REALLY need more, you can easily upgrade your plan there.
+*(DISCLAIMER: We are NOT affiliated with them in any way, we just saw that it works great and keeps things free for most servers).*
 
 <div align="center">
 
