@@ -12,14 +12,16 @@ description:
   line-2: "<center>&cOUR SYSTEM DETECTED A VPN CONNECTION."
 
 # Player count showed on Motd 
-# custom version-name hides it but you can still see them with some mods
+# custom version-name hides it, but you can still see them with some mods
+# enabled: false hides the player list completely
+# (Paper cannot change the "online" count, it always shows the real one)
 players:
   enabled: true
   online: 0
   max: 0
 
 # When a player sees the Motd
-# but server version's doesnt match his version (by protocol)
+# but server version's doesn't match his version (by protocol)
 # it will show a custom text, you can change it there
 version-name:
   enabled: true
@@ -31,12 +33,15 @@ version-name:
   custom-protocol: 1
 
 # Custom server icon on the motd
+# Put 64x64 PNG files into plugins/HucznyAntiVPN/favicon/
 favicon:
   enabled: true
   # Single (chooses first from the folder)
   # Random (chooses random file from the folder)
   type: "SINGLE"
 
+# Text shown when hovering over the player count
+# Velocity only - Paper keeps the normal hover
 hover:
   # Custom - uses the custom text instead of normal players
   # Vanilla - uses normal vanilla behavior, so players that are on the server

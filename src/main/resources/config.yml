@@ -1,3 +1,5 @@
+# HucznyAntiVPN - Configuration
+# Every message lives in the lang folder; /antivpn lang <code> switches it.
 settings:
   # The language used in messages
   # You can create custom languages in 'lang' folder

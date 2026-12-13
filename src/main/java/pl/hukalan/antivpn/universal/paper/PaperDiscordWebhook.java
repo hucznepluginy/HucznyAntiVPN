@@ -1,0 +1,413 @@
+package pl.hukalan.antivpn.universal.paper;
+
+import com.google.gson.Gson;
+import com.google.gson.JsonArray;
+import com.google.gson.JsonObject;
+import java.io.InputStream;
+import java.io.OutputStream;
+import java.net.HttpURLConnection;
+import java.net.URL;
+import java.nio.charset.StandardCharsets;
+import java.time.Instant;
+import java.time.LocalDate;
+import java.time.LocalTime;
+import java.time.format.DateTimeFormatter;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.concurrent.CompletableFuture;
+import org.bukkit.configuration.ConfigurationSection;
+import org.bukkit.configuration.file.FileConfiguration;
+import pl.hukalan.antivpn.universal.HucznyAntiVPN;
+
+public class PaperDiscordWebhook {
+
+    private static final Gson GSON = new Gson();
+    private static final DateTimeFormatter DATE_FORMATTER = DateTimeFormatter.ofPattern("yyyy-MM-dd");
+    private static final DateTimeFormatter TIME_FORMATTER = DateTimeFormatter.ofPattern("HH:mm:ss");
+
+    public static CompletableFuture<Boolean> send(String event, String player, String ip, String asn, String country) {
+        CompletableFuture<Boolean> future = new CompletableFuture<>();
+
+        HucznyAntiVPN plugin = HucznyAntiVPN.get();
+        if (plugin == null) {
+            future.complete(false);
+            return future;
+        }
+
+        PaperConfigManager config = plugin.getConfigManager();
+        if (!config.isWebhooksEnabled()) {
+            future.complete(false);
+            return future;
+        }
+
+        FileConfiguration cfg = plugin.getWebhooks();
+        if (cfg == null || !cfg.getBoolean("enabled", true)) {
+            future.complete(false);
+            return future;
+        }
+
+        String eventPath = "events." + event + ".";
+        if (!cfg.getBoolean(eventPath + "enabled", false)) {
+            future.complete(false);
+            return future;
+        }
+
+        String serverName = cfg.getString("server-name", "Minecraft Server");
+
+        Map<String, String> placeholders = new HashMap<>();
+        placeholders.put("{PLAYER}", player != null && !player.isEmpty() ? player : "Nieznany");
+        placeholders.put("{IP}", ip != null && !ip.isEmpty() ? ip : "Nieznane");
+        placeholders.put("{ASN}", asn != null && !asn.isEmpty() ? asn : "Brak danych");
+        placeholders.put("{COUNTRY}", country != null && !country.isEmpty() ? country : "Nieznany");
+        placeholders.put("{SERVER}", serverName);
+        placeholders.put("{DATE}", LocalDate.now().format(DATE_FORMATTER));
+        placeholders.put("{TIME}", LocalTime.now().format(TIME_FORMATTER));
+        placeholders.put("{TIMESTAMP}", Instant.now().toString());
+
+        JsonObject root = new JsonObject();
+
+        String botName = cfg.getString(eventPath + "bot-name",
+                cfg.getString(eventPath + "username",
+                cfg.getString("bot-name",
+                cfg.getString("bot.username", null))));
+        if (botName != null && !botName.trim().isEmpty()) {
+            root.addProperty("username", applyPlaceholders(botName, placeholders));
+        }
+
+        String botAvatar = cfg.getString(eventPath + "bot-avatar",
+                cfg.getString(eventPath + "avatar-url",
+                cfg.getString("bot-avatar",
+                cfg.getString("bot.avatar-url", null))));
+        if (botAvatar != null && !botAvatar.trim().isEmpty()) {
+            root.addProperty("avatar_url", applyPlaceholders(botAvatar, placeholders));
+        }
+
+        String ping = cfg.getString(eventPath + "ping", cfg.getString(eventPath + "content", null));
+        if (ping != null && !ping.trim().isEmpty()) {
+            root.addProperty("content", applyPlaceholders(ping, placeholders));
+        }
+
+        boolean embedEnabled = cfg.getBoolean(eventPath + "embed-enabled",
+                cfg.getBoolean(eventPath + "embed.enabled", true));
+
+        if (embedEnabled) {
+            JsonObject embed = new JsonObject();
+            boolean hasEmbedData = false;
+
+            String title = cfg.getString(eventPath + "title", cfg.getString(eventPath + "embed.title", null));
+            if (title != null && !title.trim().isEmpty()) {
+                embed.addProperty("title", applyPlaceholders(title, placeholders));
+                hasEmbedData = true;
+            }
+
+            String titleUrl = cfg.getString(eventPath + "url",
+                    cfg.getString(eventPath + "title-url",
+                    cfg.getString(eventPath + "embed.url", null)));
+            if (titleUrl != null && !titleUrl.trim().isEmpty()) {
+                embed.addProperty("url", applyPlaceholders(titleUrl, placeholders));
+            }
+
+            String description = cfg.getString(eventPath + "description",
+                    cfg.getString(eventPath + "message",
+                    cfg.getString(eventPath + "embed.description",
+                    cfg.getString(eventPath + "embed.message", null))));
+            if (description != null && !description.trim().isEmpty()) {
+                embed.addProperty("description", applyPlaceholders(description, placeholders));
+                hasEmbedData = true;
+            }
+
+            Object colorObj = cfg.get(eventPath + "color", cfg.get(eventPath + "embed.color"));
+            int defaultColor = getDefaultColor(event);
+            embed.addProperty("color", parseColor(colorObj, defaultColor));
+
+            Object thumbObj = cfg.get(eventPath + "thumbnail", cfg.get(eventPath + "embed.thumbnail"));
+            if (thumbObj instanceof String) {
+                String thumbStr = ((String) thumbObj).trim();
+                if (!thumbStr.isEmpty() && !thumbStr.equalsIgnoreCase("none") && !thumbStr.equalsIgnoreCase("false")) {
+                    JsonObject thumb = new JsonObject();
+                    thumb.addProperty("url", applyPlaceholders(thumbStr, placeholders));
+                    embed.add("thumbnail", thumb);
+                    hasEmbedData = true;
+                }
+            } else if (thumbObj instanceof ConfigurationSection) {
+                ConfigurationSection thumbSec = (ConfigurationSection) thumbObj;
+                if (thumbSec.getBoolean("enabled", true) && thumbSec.getString("url") != null) {
+                    JsonObject thumb = new JsonObject();
+                    thumb.addProperty("url", applyPlaceholders(thumbSec.getString("url"), placeholders));
+                    embed.add("thumbnail", thumb);
+                    hasEmbedData = true;
+                }
+            } else if (thumbObj == null && player != null && !player.isEmpty()) {
+                JsonObject thumb = new JsonObject();
+                thumb.addProperty("url", "https://mc-heads.net/avatar/" + player);
+                embed.add("thumbnail", thumb);
+                hasEmbedData = true;
+            }
+
+            Object imgObj = cfg.get(eventPath + "image",
+                    cfg.get(eventPath + "image-url",
+                    cfg.get(eventPath + "image_url",
+                    cfg.get(eventPath + "embed.image",
+                    cfg.get(eventPath + "embed.image-url",
+                    cfg.get(eventPath + "embed.image_url",
+                    cfg.get("image", cfg.get("image-url", null))))))));
+            if (imgObj instanceof String) {
+                String imgStr = ((String) imgObj).trim();
+                if (!imgStr.isEmpty() && !imgStr.equalsIgnoreCase("none") && !imgStr.equalsIgnoreCase("false")) {
+                    JsonObject img = new JsonObject();
+                    img.addProperty("url", applyPlaceholders(imgStr, placeholders));
+                    embed.add("image", img);
+                    hasEmbedData = true;
+                }
+            } else if (imgObj instanceof ConfigurationSection) {
+                ConfigurationSection imgSec = (ConfigurationSection) imgObj;
+                String imgUrl = imgSec.getString("url", imgSec.getString("image-url", imgSec.getString("image_url", null)));
+                if (imgSec.getBoolean("enabled", true) && imgUrl != null && !imgUrl.trim().isEmpty()) {
+                    JsonObject img = new JsonObject();
+                    img.addProperty("url", applyPlaceholders(imgUrl.trim(), placeholders));
+                    embed.add("image", img);
+                    hasEmbedData = true;
+                }
+            }
+
+            Object footerObj = cfg.get(eventPath + "footer", cfg.get(eventPath + "embed.footer"));
+            String footerIcon = cfg.getString(eventPath + "footer-icon",
+                    cfg.getString(eventPath + "footer_icon",
+                    cfg.getString(eventPath + "footer-icon-url",
+                    cfg.getString(eventPath + "footer_icon_url",
+                    cfg.getString(eventPath + "embed.footer-icon",
+                    cfg.getString(eventPath + "embed.footer_icon",
+                    cfg.getString("footer-icon",
+                    cfg.getString("footer_icon",
+                    cfg.getString("footer-icon-url", null)))))))));
+
+            if (footerObj instanceof String) {
+                String footerStr = ((String) footerObj).trim();
+                if (!footerStr.isEmpty()) {
+                    JsonObject footer = new JsonObject();
+                    footer.addProperty("text", applyPlaceholders(footerStr, placeholders));
+                    if (footerIcon != null && !footerIcon.trim().isEmpty() && !footerIcon.equalsIgnoreCase("none") && !footerIcon.equalsIgnoreCase("false")) {
+                        footer.addProperty("icon_url", applyPlaceholders(footerIcon.trim(), placeholders));
+                    }
+                    embed.add("footer", footer);
+                    hasEmbedData = true;
+                }
+            } else if (footerObj instanceof ConfigurationSection) {
+                ConfigurationSection footerSec = (ConfigurationSection) footerObj;
+                String text = footerSec.getString("text", footerSec.getString("message", null));
+                if (footerSec.getBoolean("enabled", true) && text != null) {
+                    JsonObject footer = new JsonObject();
+                    footer.addProperty("text", applyPlaceholders(text, placeholders));
+                    String icon = footerSec.getString("icon-url",
+                            footerSec.getString("icon_url",
+                            footerSec.getString("icon",
+                            footerSec.getString("footer-icon", footerIcon))));
+                    if (icon != null && !icon.trim().isEmpty() && !icon.equalsIgnoreCase("none") && !icon.equalsIgnoreCase("false")) {
+                        footer.addProperty("icon_url", applyPlaceholders(icon.trim(), placeholders));
+                    }
+                    embed.add("footer", footer);
+                    hasEmbedData = true;
+                }
+            } else if (footerObj == null) {
+                JsonObject footer = new JsonObject();
+                footer.addProperty("text", "HucznyAntiVPN (Paper)");
+                if (footerIcon != null && !footerIcon.trim().isEmpty() && !footerIcon.equalsIgnoreCase("none") && !footerIcon.equalsIgnoreCase("false")) {
+                    footer.addProperty("icon_url", applyPlaceholders(footerIcon.trim(), placeholders));
+                }
+                embed.add("footer", footer);
+                hasEmbedData = true;
+            }
+
+            List<Map<?, ?>> fieldsList = cfg.getMapList(eventPath + "fields");
+            if (fieldsList == null || fieldsList.isEmpty()) {
+                fieldsList = cfg.getMapList(eventPath + "embed.fields");
+            }
+            if (fieldsList != null && !fieldsList.isEmpty()) {
+                JsonArray fieldsArray = new JsonArray();
+                for (Map<?, ?> fMap : fieldsList) {
+                    Object nameObj = fMap.get("name");
+                    Object valObj = fMap.get("value");
+                    boolean inline = Boolean.TRUE.equals(fMap.get("inline"));
+
+                    if (nameObj != null && valObj != null) {
+                        String name = applyPlaceholders(nameObj.toString(), placeholders);
+                        String val = applyPlaceholders(valObj.toString(), placeholders);
+                        if (!name.trim().isEmpty() && !val.trim().isEmpty()) {
+                            JsonObject field = new JsonObject();
+                            field.addProperty("name", name);
+                            field.addProperty("value", val);
+                            field.addProperty("inline", inline);
+                            fieldsArray.add(field);
+                        }
+                    }
+                }
+                if (fieldsArray.size() > 0) {
+                    embed.add("fields", fieldsArray);
+                    hasEmbedData = true;
+                }
+            }
+
+            boolean timestamp = cfg.getBoolean(eventPath + "timestamp",
+                    cfg.getBoolean(eventPath + "embed.timestamp", true));
+            if (timestamp) {
+                embed.addProperty("timestamp", Instant.now().toString());
+                hasEmbedData = true;
+            }
+
+            if (hasEmbedData) {
+                JsonArray embeds = new JsonArray();
+                embeds.add(embed);
+                root.add("embeds", embeds);
+            }
+        }
+
+        if (!root.has("content") && !root.has("embeds")) {
+            future.complete(false);
+            return future;
+        }
+
+        String jsonPayload = GSON.toJson(root);
+
+        List<String> targetUrls = new ArrayList<>();
+        List<String> eventUrls = cfg.getStringList(eventPath + "urls");
+        if (eventUrls != null && !eventUrls.isEmpty()) {
+            targetUrls.addAll(eventUrls);
+        } else if (cfg.getString(eventPath + "url") != null) {
+            targetUrls.add(cfg.getString(eventPath + "url"));
+        } else {
+            List<String> globalUrls = cfg.getStringList("urls");
+            if (globalUrls != null && !globalUrls.isEmpty()) {
+                targetUrls.addAll(globalUrls);
+            } else if (cfg.getString("urls") != null) {
+                targetUrls.add(cfg.getString("urls"));
+            }
+        }
+
+        List<String> validUrls = new ArrayList<>();
+        for (String u : targetUrls) {
+            if (u != null && !u.trim().isEmpty() && !isPlaceholderUrl(u)) {
+                validUrls.add(u.trim());
+            }
+        }
+
+        if (validUrls.isEmpty()) {
+            plugin.getLogger().warning("No valid webhook URL configured for event '" + event + "'!");
+            future.complete(false);
+            return future;
+        }
+
+        plugin.getTaskScheduler().async(() -> {
+            boolean allSuccess = true;
+            for (String urlStr : validUrls) {
+                try {
+                    URL url = new URL(urlStr);
+                    HttpURLConnection con = (HttpURLConnection) url.openConnection();
+                    con.setRequestMethod("POST");
+                    con.setRequestProperty("Content-Type", "application/json; charset=UTF-8");
+                    con.setRequestProperty("User-Agent", "HucznyAntiVPN-Paper");
+                    con.setDoOutput(true);
+                    con.setConnectTimeout(5000);
+                    con.setReadTimeout(5000);
+
+                    try (OutputStream os = con.getOutputStream()) {
+                        os.write(jsonPayload.getBytes(StandardCharsets.UTF_8));
+                    }
+
+                    int responseCode = con.getResponseCode();
+                    if (responseCode >= 200 && responseCode < 300) {
+                        con.disconnect();
+                    } else {
+                        allSuccess = false;
+                        String errorBody = "";
+                        try (InputStream es = con.getErrorStream()) {
+                            if (es != null) errorBody = new String(es.readAllBytes(), StandardCharsets.UTF_8);
+                        } catch (Exception ignored) {}
+                        plugin.getLogger().warning("Webhook returned error code " + responseCode + " for: " + urlStr +
+                                (errorBody.isEmpty() ? "" : " | Discord response: " + errorBody));
+                        con.disconnect();
+                    }
+                } catch (Exception e) {
+                    allSuccess = false;
+                    plugin.getLogger().warning("Could not send webhook to: " + urlStr + " - " + e.getMessage());
+                }
+            }
+            future.complete(allSuccess);
+        });
+
+        return future;
+    }
+
+    public static int parseColor(Object colorObj, int defaultColor) {
+        if (colorObj == null) return defaultColor;
+        if (colorObj instanceof Number) return ((Number) colorObj).intValue() & 0xFFFFFF;
+
+        String s = colorObj.toString().trim();
+        if (s.isEmpty()) return defaultColor;
+
+        if (s.startsWith("#")) {
+            try {
+                return Integer.parseInt(s.substring(1), 16) & 0xFFFFFF;
+            } catch (NumberFormatException ignored) {}
+        } else if (s.startsWith("0x") || s.startsWith("0X")) {
+            try {
+                return Integer.parseInt(s.substring(2), 16) & 0xFFFFFF;
+            } catch (NumberFormatException ignored) {}
+        }
+
+        switch (s.toUpperCase().replace("-", "_").replace(" ", "_")) {
+            case "RED": return 0xED4245;
+            case "DARK_RED": return 0x992D22;
+            case "GREEN": return 0x57F287;
+            case "DARK_GREEN": return 0x1F8B4C;
+            case "BLUE": return 0x3498DB;
+            case "DARK_BLUE": return 0x206694;
+            case "BLURPLE": return 0x5865F2;
+            case "YELLOW": return 0xFEE75C;
+            case "ORANGE": return 0xE67E22;
+            case "PURPLE": return 0x9B59B6;
+            case "DARK_PURPLE": return 0x71368A;
+            case "CYAN":
+            case "AQUA": return 0x1ABC9C;
+            case "GOLD": return 0xF1C40F;
+            case "WHITE": return 0xFFFFFF;
+            case "GRAY":
+            case "GREY": return 0x95A5A6;
+            case "DARK_GRAY":
+            case "DARK_GREY": return 0x607D8B;
+            case "BLACK": return 0x000000;
+            default:
+                try {
+                    return Integer.parseInt(s) & 0xFFFFFF;
+                } catch (NumberFormatException e) {
+                    try {
+                        return Integer.parseInt(s, 16) & 0xFFFFFF;
+                    } catch (NumberFormatException ignored) {}
+                }
+                return defaultColor;
+        }
+    }
+
+    private static int getDefaultColor(String event) {
+        if ("vpn-block".equalsIgnoreCase(event)) return 0xED4245;
+        if ("vpn-allow".equalsIgnoreCase(event)) return 0x57F287;
+        return 0x3498DB;
+    }
+
+    /** True for the example URL shipped in webhooks.yml (and legacy placeholders). */
+    private static boolean isPlaceholderUrl(String url) {
+        return url.contains("PASTE_YOUR_WEBHOOK_HERE")
+                || url.contains("TUTAJ_WKLEJ_SWOJ_WEBHOOK")
+                || url.contains("YOUR_WEBHOOK_URL");
+    }
+
+    private static String applyPlaceholders(String text, Map<String, String> placeholders) {
+        if (text == null) return null;
+        String res = text;
+        for (Map.Entry<String, String> entry : placeholders.entrySet()) {
+            res = res.replace(entry.getKey(), entry.getValue());
+        }
+        return res;
+    }
+}

@@ -2,11 +2,9 @@ name: HucznyAntiVPN
 version: ${project.version}
 main: pl.hukalan.antivpn.universal.HucznyAntiVPN
 api-version: '1.21'
-# Enables Folia - the plugin schedules everything through the regionised
-# schedulers (AsyncScheduler / GlobalRegionScheduler / per-entity tasks).
 folia-supported: true
-author: Hukalan
-description: Anti-VPN / anti-proxy protection powered by proxycheck.io - one JAR for Paper and Velocity.
+author: hukalan_official
+description: Anti-VPN / anti-proxy protection powered by proxycheck.io
 
 commands:
   antivpn:
