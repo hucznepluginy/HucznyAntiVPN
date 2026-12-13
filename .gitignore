@@ -1,0 +1,20 @@
+# Maven
+target/
+dependency-reduced-pom.xml
+
+# IntelliJ IDEA & VSCode
+.idea/
+.vscode/
+*.iml
+out/
+
+# OS & Logs
+.DS_Store
+Thumbs.db
+*.log
+
+# Other
+update.md
+build.bat
+changelog.md
+src/test/
