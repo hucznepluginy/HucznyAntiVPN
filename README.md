@@ -26,6 +26,35 @@
 
 <div align="center">
 
+# The purpose of Proxy / VPN 
+
+</div>
+
+### Why even use **this plugin** or any other that does **the same**?
+
+First and for most servers the most important:
+- you can't change your address IP by only downloading some random software
+- if you ban someone's ip address, and then they come back with free vpn with a lot of locations, then ipban is useless
+
+Second and for some servers THAT will be more important:
+- It works like a Antibot - why? - imagine that someone bots your server, 
+- every bot needs a different ip - otherwise you can ban all the bots with one command AND the server 
+- just wont let that many accounts join at the same time from the same IP address
+- without antivpn/antiproxy - you can have 100 ips that works for even $2 - with our antiproxy, those IP will be detected as PROXY and will be just kicked!
+
+### Why use **our** plugin instead of some **different**?
+
+We checked some plugins, for example: KauriVPN - it costs (it has free plan but it has VERY few limits)
+but even though the plugin worked, when i tried to put a lot of bots at the same time, even though they were kicked after some time it WASNT instant
+
+while HucznyAntiVPN is Free, Open Source so you can change it however you want without any difficulties,
+it even works on Proxy so before any bot can reach your lobby or any different server it will be kicked if needed!
+it uses proxycheck.io which FOR FREE has 1k requests per day, so if you don't exceed 1k total accounts in one day, you're good,
+and if you REALLY need any more, then you can easily buy some better plan 
+(DISCLAIMER: we are NOT connected in any way with them, but we saw that it works and is for most servers free)
+
+<div align="center">
+
 # Key features
 
 </div>
@@ -128,36 +157,64 @@ Every message above (including the help lines) is editable in `lang/<code>.yml`.
 </div>
 
 ```yaml
-language: "en"                # en | pl  (file: lang/<code>.yml)
+settings:
+  # The language used in messages
+  # You can create custom languages in 'lang' folder
+  # or edit existing files
+  language: "en"
 
-api-key: "YOUR_API_KEY"       # free key from https://proxycheck.io
+  # Chat notifications for staff (requires antivpn.notify permission)
+  staff-alerts: true
+
+  # ProxyCheck API key (register for free at https://proxycheck.io)
+  api-key: "YOUR_API_KEY"
+
+  # You can disable bStats in plugins/bStats/config.yml
 
 api:
-  timeout-seconds: 3          # timeout of a single request
-  max-concurrent-checks: 4    # parallel requests
-  fail-mode: "OPEN"           # OPEN | CLOSED - what to do when the API fails
-  backoff-seconds: 60         # pause after the rate limit (warning/deny)
-  unknown-cache-minutes: 0    # remember uncertain results? (0 = never)
+  # Timeout of a single ProxyCheck request (seconds)
+  timeout-seconds: 3
+
+  # Maximum amount of parallel API requests
+  max-concurrent-checks: 4
+
+  # What to do when the API is unreachable / rate limited / network error:
+  # OPEN   - let the player in (default, never blocks by accident)
+  # CLOSED - deny the player (safer, but an API outage keeps everyone out)
+  fail-mode: "OPEN"
+
+  # After hitting the rate limit (warning/deny) pause all requests for N seconds
+  backoff-seconds: 60
+
+  # How many minutes to remember uncertain results (error/timeout), 0 = never
+  unknown-cache-minutes: 0
+
+  # How long should the data be cached for? (in hours)
+  keep-cached-for: "24"
 
 detection:
-  block-datacenter: true      # master switch for the type list below
-  block-types: [Hosting, Datacenter, VPS, Business]   # only checked while block-datacenter is true
-  block-risk: 0               # 0 = off, otherwise block when the risk score >= value
+  # Master switch for the "type" check below: with false the whole block-types
+  # list is ignored (proxy: yes and block-risk keep working on their own).
+  block-datacenter: true
+  # ProxyCheck "type" values treated as datacenter / unwanted networks
+  #
+  # "Business" is here on purpose: corporate and business-class ranges are
+  # reported by ProxyCheck as  proxy: no, type: Business, risk: 0  - so neither
+  # the VPN flag nor the risk score catches them. Remove "Business" if players
+  # behind a company network should be allowed in.
+  block-types:
+    - "Hosting"
+    - "Datacenter"
+    - "VPS"
+    - "Business"
 
-cache:
-  hours: 24                   # how long a verdict is remembered
-
-staff-alerts:
-  enabled: true
-
-storage:
-  type: "JSON"                # JSON | MYSQL
-  mysql:
-    host: "localhost"
-    port: 3306
-    database: "hucznyantivpn"
-    user: "root"
-    password: ""
+  # Extra safety net: block when the ProxyCheck risk score is at least this value.
+  # 0 disables the rule (only proxy:yes and the block-types list above are used,
+  # and that list only while block-datacenter is true).
+  # Range: 0-100. A sane value is 33-66; anything low starts blocking real players.
+  # Remember that addresses behind VPN providers rarely have a high risk score,
+  # which is why block-types has to cover them as well.
+  block-risk: 0
 ```
 
 ### `block-datacenter` vs `block-types`
