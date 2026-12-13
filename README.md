@@ -40,7 +40,7 @@ Second, and for some servers THAT will be even more important:
 - It works like a basic Antibot - why? - imagine someone tries to flood your server with bots:
 - Every bot needs a different IP - otherwise you can ban all of them with one command, AND the server simply won't let that many accounts join at the same time from the same IP address.
 - Without an AntiVPN/AntiProxy, someone can get 100 working IPs for even $2 - with our AntiProxy, those IPs will be detected as a PROXY and get kicked right away!
-- *(Note: Keep in mind this isn't a full replacement for a dedicated AntiBot—it blocks cheap proxies and VPNs, though advanced residential IPs might still get through).*
+- *(Note: Keep in mind this isn't a full replacement for a dedicated AntiBot, it blocks cheap proxies and VPNs, though advanced residential IPs might still get through).*
 
 ### Why use **our** plugin instead of **another** one?
 
@@ -48,7 +48,7 @@ We checked some other plugins, for example: KauriVPN - it's paid (it has a free 
 
 Meanwhile, HucznyAntiVPN is Free and Open Source, so you can modify it however you want without any issues. 
 It even works directly on your Proxy, so before any bot can even reach your lobby or sub-servers, it gets kicked!
-It uses proxycheck.io, which gives you 1k requests per day FOR FREE—so as long as you don't exceed 1k unique joins in a single day, you're good. 
+It uses proxycheck.io, which gives you 1k requests per day FOR FREE so as long as you don't exceed 1k unique joins in a single day, you're good. 
 And if you REALLY need more, you can easily upgrade your plan there.
 *(DISCLAIMER: We are NOT affiliated with them in any way, we just saw that it works great and keeps things free for most servers).*
 
