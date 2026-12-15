@@ -13,7 +13,7 @@ bot-avatar: "https://mc-heads.net/avatar/MHF_Shield"
 events:
   # You can use "content" or "embed"
 
-  # If you disable "embed" only the content will be send, therefore the content will be required
+  # If you disable "embed" only the content will be sent, therefore the content will be required
   # If you don't want to use content (embed only) just set it as empty ""
 
   # You can't ping anyone in the embed, so if you want to actually mention someone (or some role)
