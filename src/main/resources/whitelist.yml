@@ -1,9 +1,11 @@
 # Here you can add/remove people/ip addresses/network operators to the whitelist
-# You can also add it by using /antivpn whitelist command, it automatically adds everything to this file
+# You can also manage it in game with /antivpn whitelist <list|add|remove> - every change made there
+# is written straight back into this file (with the type prefix, without touching the comments)
 
-# "ip" is whitelisted IP addresses
-# "player" is whitelisted player names
-# "asn" is whitelisted internet operators
+# Entries always carry their type:
+#   "ip:127.0.0.1"    - whitelisted IP address
+#   "player:Notch"    - whitelisted player name
+#   "asn:AS5617"      - whitelisted internet operator (ASN)
 whitelist:
   - "ip:127.0.0.1"
   - "player:Notch"

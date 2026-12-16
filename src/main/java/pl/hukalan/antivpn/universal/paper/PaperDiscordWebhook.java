@@ -28,6 +28,16 @@ public class PaperDiscordWebhook {
     private static final DateTimeFormatter TIME_FORMATTER = DateTimeFormatter.ofPattern("HH:mm:ss");
 
     public static CompletableFuture<Boolean> send(String event, String player, String ip, String asn, String country) {
+        return send(event, player, ip, asn, country, false);
+    }
+
+    /**
+     * @param ignoreEventEnabled {@code true} for the manual {@code /antivpn webhook test}
+     *                           command, so an event that is switched off in
+     *                           {@code webhooks.yml} can still be sent as a test
+     */
+    public static CompletableFuture<Boolean> send(String event, String player, String ip, String asn, String country,
+                                                  boolean ignoreEventEnabled) {
         CompletableFuture<Boolean> future = new CompletableFuture<>();
 
         HucznyAntiVPN plugin = HucznyAntiVPN.get();
@@ -49,7 +59,7 @@ public class PaperDiscordWebhook {
         }
 
         String eventPath = "events." + event + ".";
-        if (!cfg.getBoolean(eventPath + "enabled", false)) {
+        if (!ignoreEventEnabled && !cfg.getBoolean(eventPath + "enabled", false)) {
             future.complete(false);
             return future;
         }

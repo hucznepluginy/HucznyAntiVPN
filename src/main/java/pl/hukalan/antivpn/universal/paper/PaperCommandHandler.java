@@ -1,9 +1,13 @@
 package pl.hukalan.antivpn.universal.paper;
 
+import java.io.File;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
+import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Locale;
+import java.util.Set;
 import org.bukkit.command.Command;
 import org.bukkit.command.CommandExecutor;
 import org.bukkit.command.CommandSender;
@@ -15,6 +19,7 @@ import pl.hukalan.antivpn.universal.cache.CacheEntry;
 import pl.hukalan.antivpn.universal.check.IpValidator;
 import pl.hukalan.antivpn.universal.check.VPNResult;
 import pl.hukalan.antivpn.universal.lang.LanguageCatalog;
+import pl.hukalan.antivpn.universal.platform.WebhooksConfigUpdater;
 import pl.hukalan.antivpn.universal.whitelist.WhitelistEntry;
 
 public class PaperCommandHandler implements CommandExecutor, TabCompleter {
@@ -30,7 +35,7 @@ public class PaperCommandHandler implements CommandExecutor, TabCompleter {
         PaperConfigManager config = plugin.getConfigManager();
 
         if (!sender.hasPermission("antivpn.admin")) {
-            sender.sendMessage(config.getMessage("no-permission"));
+            sender.sendMessage(config.getMessage("messages.permission.cant-use"));
             return true;
         }
 
@@ -39,7 +44,7 @@ public class PaperCommandHandler implements CommandExecutor, TabCompleter {
             return true;
         }
 
-        switch (args[0].toLowerCase()) {
+        switch (args[0].toLowerCase(Locale.ROOT)) {
             case "reload":
                 plugin.loadDatabaseFile();
                 plugin.loadWhitelistFile();
@@ -48,7 +53,7 @@ public class PaperCommandHandler implements CommandExecutor, TabCompleter {
                 plugin.loadWebhooksFile();
                 plugin.loadMotdFile();
                 plugin.getVpnService().reload();
-                sender.sendMessage(config.getMessage("reload-success"));
+                sender.sendMessage(config.getMessage("messages.reload.success"));
                 break;
 
             case "status":
@@ -57,7 +62,7 @@ public class PaperCommandHandler implements CommandExecutor, TabCompleter {
 
             case "check":
                 if (args.length < 2) {
-                    sender.sendMessage(config.formatMessage("commands.check.usage", "{LABEL}", label));
+                    sender.sendMessage(config.formatMessage("messages.check.usage", "{LABEL}", label));
                     return true;
                 }
                 handleCheck(sender, label, args[1]);
@@ -67,21 +72,12 @@ public class PaperCommandHandler implements CommandExecutor, TabCompleter {
                 handleWhitelist(sender, label, args);
                 break;
 
-            case "clearcache":
-                if (args.length < 2) {
-                    sender.sendMessage(config.formatMessage("commands.clearcache.usage", "{LABEL}", label));
-                    return true;
-                }
-                handleClearCache(sender, args[1]);
-                break;
-
             case "cache":
-                handleCacheCommand(sender, label, args);
+                handleCache(sender, label, args);
                 break;
 
-            case "testwebhook":
             case "webhook":
-                handleWebhookTest(sender, args);
+                handleWebhook(sender, label, args);
                 break;
 
             case "lang":
@@ -89,7 +85,13 @@ public class PaperCommandHandler implements CommandExecutor, TabCompleter {
                 handleLanguage(sender, label, args);
                 break;
 
+            case "help":
+                sendHelp(sender, label);
+                break;
+
             default:
+                sender.sendMessage(config.formatMessage("messages.usage.unknown-argument",
+                        "{INPUT}", args[0], "{LABEL}", label));
                 sendHelp(sender, label);
                 break;
         }
@@ -99,18 +101,9 @@ public class PaperCommandHandler implements CommandExecutor, TabCompleter {
 
     private void sendHelp(CommandSender sender, String label) {
         PaperConfigManager config = plugin.getConfigManager();
-        sender.sendMessage("");
-        sender.sendMessage(config.getMessage("commands.help.header"));
-        sender.sendMessage(config.formatMessage("commands.help.reload", "{LABEL}", label));
-        sender.sendMessage(config.formatMessage("commands.help.status", "{LABEL}", label));
-        sender.sendMessage(config.formatMessage("commands.help.check", "{LABEL}", label));
-        sender.sendMessage(config.formatMessage("commands.help.clearcache", "{LABEL}", label));
-        sender.sendMessage(config.formatMessage("commands.help.cache-info", "{LABEL}", label));
-        sender.sendMessage(config.formatMessage("commands.help.whitelist", "{LABEL}", label));
-        sender.sendMessage(config.formatMessage("commands.help.webhook", "{LABEL}", label));
-        sender.sendMessage(config.formatMessage("commands.help.lang", "{LABEL}", label));
-        sender.sendMessage(config.getMessage("commands.help.footer"));
-        sender.sendMessage("");
+        for (String line : config.formatMessageList("messages.help", "{LABEL}", label)) {
+            sender.sendMessage(line);
+        }
     }
 
     private String resolveIp(String target) {
@@ -129,12 +122,12 @@ public class PaperCommandHandler implements CommandExecutor, TabCompleter {
 
     /** Localized "enabled"/"disabled" word. */
     private String onOff(boolean value) {
-        return plugin.getConfigManager().getMessage(value ? "state.enabled" : "state.disabled");
+        return plugin.getConfigManager().getMessage(value ? "messages.state.enabled" : "messages.state.disabled");
     }
 
     /** Localized "yes"/"no" word. */
     private String yesNo(boolean value) {
-        return plugin.getConfigManager().getMessage(value ? "state.yes" : "state.no");
+        return plugin.getConfigManager().getMessage(value ? "messages.state.yes" : "messages.state.no");
     }
 
     private void sendStatus(CommandSender sender) {
@@ -149,46 +142,46 @@ public class PaperCommandHandler implements CommandExecutor, TabCompleter {
                 && !apiKey.toLowerCase().contains("klucz");
 
         sender.sendMessage("");
-        sender.sendMessage(config.getMessage("commands.status.header"));
-        sender.sendMessage(config.formatMessage("commands.status.version",
+        sender.sendMessage(config.formatMessage("messages.status.version",
                 "{VERSION}", plugin.getDescription().getVersion() + " (" + plugin.getPlatformLabel() + ")"));
-        sender.sendMessage(config.formatMessage("commands.status.language",
+        sender.sendMessage(config.formatMessage("messages.status.language",
                 "{LANGUAGE}", LanguageCatalog.displayName(language) + " (" + language + ")"));
-        sender.sendMessage(config.formatMessage("commands.status.storage",
+        sender.sendMessage(config.formatMessage("messages.status.storage",
                 "{STORAGE}", vpnService.getStorageLabel()));
-        sender.sendMessage(config.formatMessage("commands.status.cache",
+        sender.sendMessage(config.formatMessage("messages.status.cache",
                 "{CACHE_SIZE}", String.valueOf(vpnService.getCacheSize()),
                 "{TTL}", String.valueOf(config.getCacheHours())));
-        sender.sendMessage(config.formatMessage("commands.status.checks",
+        sender.sendMessage(config.formatMessage("messages.status.checks",
                 "{TOTAL_CHECKS}", String.valueOf(vpnService.getTotalChecks())));
-        sender.sendMessage(config.formatMessage("commands.status.blocks",
+        sender.sendMessage(config.formatMessage("messages.status.blocks",
                 "{TOTAL_BLOCKS}", String.valueOf(vpnService.getTotalBlocks())));
-        sender.sendMessage(config.formatMessage("commands.status.whitelist",
+        sender.sendMessage(config.formatMessage("messages.status.whitelist",
                 "{WHITELIST_COUNT}", String.valueOf(config.getWhitelist().size())));
-        sender.sendMessage(config.formatMessage("commands.status.webhooks",
+        sender.sendMessage(config.formatMessage("messages.status.webhooks",
                 "{WEBHOOKS_STATUS}", onOff(config.isWebhooksEnabled())));
-        sender.sendMessage(config.formatMessage("commands.status.notify",
+        sender.sendMessage(config.formatMessage("messages.status.notify",
                 "{NOTIFY_STATUS}", yesNo(config.isNotifyStaff())));
-        sender.sendMessage(config.formatMessage("commands.status.datacenter",
+        sender.sendMessage(config.formatMessage("messages.status.datacenter",
                 "{DATACENTER_STATUS}", yesNo(config.isBlockDatacenter())));
-        sender.sendMessage(config.formatMessage("commands.status.risk",
+        sender.sendMessage(config.formatMessage("messages.status.risk",
                 "{RISK}", config.getBlockRisk() > 0
                         ? String.valueOf(config.getBlockRisk())
-                        : config.getMessage("state.disabled")));
-        sender.sendMessage(config.formatMessage("commands.status.api-key",
-                "{API_STATUS}", config.getMessage(hasKey ? "state.configured" : "state.missing")));
-        sender.sendMessage(config.formatMessage("commands.status.cache-hits",
+                        : config.getMessage("messages.state.disabled")));
+        sender.sendMessage(config.formatMessage("messages.status.api-key",
+                "{API_STATUS}", config.getMessage(hasKey ? "messages.state.configured" : "messages.state.missing")));
+        sender.sendMessage(config.formatMessage("messages.status.cache-hits",
                 "{CACHE_HITS}", String.valueOf(vpnService.getCacheHits())));
         long apiErrors = vpnService.getApiErrors();
-        sender.sendMessage(config.formatMessage("commands.status.api-errors",
+        sender.sendMessage(config.formatMessage("messages.status.api-errors",
                 "{API_ERRORS}", (apiErrors > 0 ? "&c" : "&a") + apiErrors));
-        sender.sendMessage(config.formatMessage("commands.status.last-api-status",
+        sender.sendMessage(config.formatMessage("messages.status.last-api-status",
                 "{LAST_API_STATUS}", String.valueOf(vpnService.getLastApiStatus())));
-        sender.sendMessage(config.formatMessage("commands.status.fail-mode",
-                "{FAIL_MODE}", config.getMessage(config.isFailClosed() ? "state.fail-closed" : "state.fail-open")));
-        sender.sendMessage(config.formatMessage("commands.status.in-flight",
+        sender.sendMessage(config.formatMessage("messages.status.fail-mode",
+                "{FAIL_MODE}", config.getMessage(config.isFailClosed()
+                        ? "messages.state.fail-closed"
+                        : "messages.state.fail-open")));
+        sender.sendMessage(config.formatMessage("messages.status.in-flight",
                 "{IN_FLIGHT}", String.valueOf(vpnService.getInFlightCount())));
-        sender.sendMessage(config.getMessage("commands.status.footer"));
         sender.sendMessage("");
     }
 
@@ -196,10 +189,10 @@ public class PaperCommandHandler implements CommandExecutor, TabCompleter {
         PaperConfigManager config = plugin.getConfigManager();
         String ip = resolveIp(target);
         if (!IpValidator.isValid(ip)) {
-            sender.sendMessage(config.getMessage("commands.check.invalid-ip"));
+            sender.sendMessage(config.getMessage("messages.check.invalid-ip"));
             return;
         }
-        sender.sendMessage(config.formatMessage("commands.check.checking", "{IP}", ip));
+        sender.sendMessage(config.formatMessage("messages.check.checking", "{IP}", ip));
 
         PaperScheduler scheduler = plugin.getTaskScheduler();
         scheduler.async(() -> {
@@ -207,17 +200,15 @@ public class PaperCommandHandler implements CommandExecutor, TabCompleter {
 
             reply(sender, () -> {
                 String status = config.getMessage(result.isVpn()
-                        ? "commands.check.status-vpn"
-                        : "commands.check.status-clean");
+                        ? "messages.check.status-vpn"
+                        : "messages.check.status-clean");
 
                 sender.sendMessage("");
-                sender.sendMessage(config.getMessage("commands.check.header"));
-                sender.sendMessage(config.formatMessage("commands.check.line-ip", "{IP}", ip));
-                sender.sendMessage(config.formatMessage("commands.check.line-status", "{STATUS}", status));
-                sender.sendMessage(config.formatMessage("commands.check.line-country",
+                sender.sendMessage(config.formatMessage("messages.check.line-ip", "{IP}", ip));
+                sender.sendMessage(config.formatMessage("messages.check.line-status", "{STATUS}", status));
+                sender.sendMessage(config.formatMessage("messages.check.line-country",
                         "{COUNTRY}", result.getCountry()));
-                sender.sendMessage(config.formatMessage("commands.check.line-asn", "{ASN}", result.getAsn()));
-                sender.sendMessage(config.getMessage("commands.check.footer"));
+                sender.sendMessage(config.formatMessage("messages.check.line-asn", "{ASN}", result.getAsn()));
                 sender.sendMessage("");
             });
         });
@@ -240,196 +231,260 @@ public class PaperCommandHandler implements CommandExecutor, TabCompleter {
         PaperConfigManager config = plugin.getConfigManager();
 
         if (args.length < 2) {
-            sender.sendMessage(config.formatMessage("commands.whitelist.usage", "{LABEL}", label));
+            sender.sendMessage(config.formatMessage("messages.whitelist.usage", "{LABEL}", label));
             return;
         }
 
-        if (args[1].equalsIgnoreCase("asn")) {
-            handleWhitelistAsn(sender, label, args);
-            return;
-        }
-
-        switch (args[1].toLowerCase()) {
+        switch (args[1].toLowerCase(Locale.ROOT)) {
             case "list":
-                List<String> list = config.getWhitelist();
-                sender.sendMessage("");
-                sender.sendMessage(config.formatMessage("commands.whitelist.list-header",
-                        "{COUNT}", String.valueOf(list.size())));
-                if (list.isEmpty()) {
-                    sender.sendMessage(config.getMessage("commands.whitelist.list-empty"));
-                } else {
-                    for (String entry : list) {
-                        sender.sendMessage(config.formatMessage("commands.whitelist.list-entry",
-                                "{ENTRY}", entry));
-                    }
-                }
-                sender.sendMessage("");
+                sendWhitelist(sender);
                 break;
 
             case "add":
                 if (args.length < 3) {
-                    sender.sendMessage(config.formatMessage("commands.whitelist.usage", "{LABEL}", label));
+                    sender.sendMessage(config.formatMessage("messages.whitelist.usage", "{LABEL}", label));
                     return;
                 }
                 sender.sendMessage(config.formatMessage(
                         config.addToWhitelist(args[2]).messageKey(),
-                        "{ENTRY}", args[2]));
+                        "{ENTRY}", whitelistEntryDisplay(args[2])));
                 break;
 
             case "remove":
                 if (args.length < 3) {
-                    sender.sendMessage(config.formatMessage("commands.whitelist.usage", "{LABEL}", label));
+                    sender.sendMessage(config.formatMessage("messages.whitelist.usage", "{LABEL}", label));
                     return;
                 }
                 sender.sendMessage(config.formatMessage(
                         config.removeFromWhitelist(args[2])
-                                ? "commands.whitelist.removed"
-                                : "commands.whitelist.not-found",
-                        "{ENTRY}", args[2]));
+                                ? "messages.whitelist.removed"
+                                : "messages.whitelist.not-found",
+                        "{ENTRY}", whitelistEntryDisplay(args[2])));
                 break;
 
             default:
-                sender.sendMessage(config.formatMessage("commands.whitelist.usage", "{LABEL}", label));
+                sender.sendMessage(config.formatMessage("messages.whitelist.usage", "{LABEL}", label));
                 break;
         }
     }
 
-    private void handleWhitelistAsn(CommandSender sender, String label, String[] args) {
+    /** The whole whitelist grouped by type: IP addresses, then players, then ASNs. */
+    private void sendWhitelist(CommandSender sender) {
         PaperConfigManager config = plugin.getConfigManager();
-        if (args.length < 3) {
-            sender.sendMessage(config.formatMessage("commands.whitelist.asn-usage", "{LABEL}", label));
+        List<String> entries = config.getWhitelist();
+        Set<String> ips = new LinkedHashSet<>();
+        Set<String> players = new LinkedHashSet<>();
+        Set<String> asns = new LinkedHashSet<>();
+        for (String raw : entries) {
+            WhitelistEntry entry = WhitelistEntry.fromFile(raw);
+            if (entry == null) {
+                continue;
+            }
+            switch (entry.getType()) {
+                case IP:
+                    ips.add(entry.getValue());
+                    break;
+                case PLAYER:
+                    players.add(entry.getValue());
+                    break;
+                case ASN:
+                default:
+                    asns.add(entry.getValue());
+                    break;
+            }
+        }
+
+        sender.sendMessage("");
+        sender.sendMessage(config.formatMessage("messages.whitelist.list.header",
+                "{COUNT}", String.valueOf(entries.size())));
+        if (ips.isEmpty() && players.isEmpty() && asns.isEmpty()) {
+            sender.sendMessage(config.getMessage("messages.whitelist.list.empty"));
+        } else {
+            sendWhitelistGroup(sender, "messages.whitelist.list.ip", ips);
+            sendWhitelistGroup(sender, "messages.whitelist.list.player", players);
+            sendWhitelistGroup(sender, "messages.whitelist.list.asn", asns);
+        }
+        sender.sendMessage("");
+    }
+
+    private void sendWhitelistGroup(CommandSender sender, String headerKey, Set<String> values) {
+        if (values.isEmpty()) {
             return;
         }
-        switch (args[2].toLowerCase()) {
-            case "list":
-                List<String> list = config.getWhitelistAsn();
-                sender.sendMessage("");
-                sender.sendMessage(config.formatMessage("commands.whitelist.asn-list-header",
-                        "{COUNT}", String.valueOf(list.size())));
-                if (list.isEmpty()) {
-                    sender.sendMessage(config.getMessage("commands.whitelist.asn-list-empty"));
-                } else {
-                    for (String asn : list) {
-                        sender.sendMessage(config.formatMessage("commands.whitelist.asn-list-entry",
-                                "{ENTRY}", asn));
-                    }
-                }
-                sender.sendMessage("");
-                break;
-            case "add":
-                sender.sendMessage(config.formatMessage("commands.whitelist.asn-manual",
-                        "{ENTRY}", args.length >= 4 ? args[3] : "asn:AS12345"));
-                return;
-            case "remove":
-                if (args.length < 4) {
-                    sender.sendMessage(config.formatMessage("commands.whitelist.asn-usage", "{LABEL}", label));
-                    return;
-                }
-                sender.sendMessage(config.formatMessage(
-                        config.removeFromWhitelistAsn(args[3])
-                                ? "commands.whitelist.asn-removed"
-                                : "commands.whitelist.asn-not-found",
-                        "{ENTRY}", args[3]));
-                break;
-            default:
-                sender.sendMessage(config.formatMessage("commands.whitelist.asn-usage", "{LABEL}", label));
-                break;
-        }
-    }
-
-    private void handleClearCache(CommandSender sender, String target) {
         PaperConfigManager config = plugin.getConfigManager();
-        if ("all".equalsIgnoreCase(target) || "*".equals(target)) {
-            int cleared = plugin.getVpnService().clearAllCache();
-            sender.sendMessage(config.formatMessage("commands.clearcache.cleared-all",
-                    "{COUNT}", String.valueOf(cleared)));
-        } else {
-            boolean removed = plugin.getVpnService().removeCache(target);
-            sender.sendMessage(config.formatMessage(
-                    removed ? "commands.clearcache.cleared-single" : "commands.clearcache.not-found",
-                    "{IP}", target));
+        sender.sendMessage(config.getMessage(headerKey));
+        for (String value : values) {
+            sender.sendMessage(config.formatMessage("messages.whitelist.list.entry", "{ENTRY}", value));
         }
     }
 
-    private void handleCacheCommand(CommandSender sender, String label, String[] args) {
+    /** Entry value as shown in messages: {@code ip:1.2.3.4} -> {@code 1.2.3.4}, {@code asn:as5617} -> {@code AS5617}. */
+    private static String whitelistEntryDisplay(String input) {
+        WhitelistEntry entry = WhitelistEntry.parseCommandInput(input);
+        return entry != null ? entry.getValue() : input;
+    }
+
+    private void handleCache(CommandSender sender, String label, String[] args) {
         PaperConfigManager config = plugin.getConfigManager();
         if (args.length < 2) {
-            sender.sendMessage(config.formatMessage("commands.cache.usage", "{LABEL}", label));
+            sender.sendMessage(config.formatMessage("messages.cache.usage", "{LABEL}", label));
             return;
         }
 
-        switch (args[1].toLowerCase()) {
+        switch (args[1].toLowerCase(Locale.ROOT)) {
             case "clear":
                 if (args.length < 3) {
-                    sender.sendMessage(config.formatMessage("commands.cache.usage", "{LABEL}", label));
+                    sender.sendMessage(config.formatMessage("messages.cache.usage", "{LABEL}", label));
                     return;
                 }
-                handleClearCache(sender, args[2]);
+                clearCache(sender, args[2]);
                 break;
 
             case "info":
                 if (args.length < 3) {
-                    sender.sendMessage(config.formatMessage("commands.cache.usage", "{LABEL}", label));
+                    sender.sendMessage(config.formatMessage("messages.cache.usage", "{LABEL}", label));
                     return;
                 }
-                String ip = resolveIp(args[2].trim());
-                CacheEntry entry = plugin.getVpnService().getCacheEntry(ip);
-                if (entry == null) {
-                    sender.sendMessage(config.formatMessage("commands.clearcache.not-found", "{IP}", ip));
-                    return;
-                }
-                long ageMinutes = (System.currentTimeMillis() - entry.getTime()) / 60000L;
-                long totalTtlMinutes = plugin.getConfigManager().getCacheHours() * 60L;
-                long remainingMinutes = Math.max(0, totalTtlMinutes - ageMinutes);
-
-                String status = config.getMessage(entry.isVpn()
-                        ? "commands.cache.status-vpn"
-                        : "commands.cache.status-clean");
-
-                sender.sendMessage("");
-                sender.sendMessage(config.getMessage("commands.cache.info-header"));
-                sender.sendMessage(config.formatMessage("commands.cache.info-status", "{STATUS}", status));
-                sender.sendMessage(config.formatMessage("commands.cache.info-asn", "{ASN}", entry.getAsn()));
-                sender.sendMessage(config.formatMessage("commands.cache.info-country",
-                        "{COUNTRY}", entry.getCountry()));
-                sender.sendMessage(config.formatMessage("commands.cache.info-time",
-                        "{MINUTES}", String.valueOf(ageMinutes),
-                        "{REMAINING}", String.valueOf(remainingMinutes)));
-                sender.sendMessage(config.getMessage("commands.cache.info-footer"));
-                sender.sendMessage("");
+                sendCacheInfo(sender, args[2].trim());
                 break;
 
             default:
-                sender.sendMessage(config.formatMessage("commands.cache.usage", "{LABEL}", label));
+                sender.sendMessage(config.formatMessage("messages.cache.usage", "{LABEL}", label));
                 break;
         }
     }
 
-    private void handleWebhookTest(CommandSender sender, String[] args) {
+    private void clearCache(CommandSender sender, String target) {
         PaperConfigManager config = plugin.getConfigManager();
+        if ("*".equals(target) || "all".equalsIgnoreCase(target)) {
+            int cleared = plugin.getVpnService().clearAllCache();
+            sender.sendMessage(config.formatMessage("messages.cache.clear.all",
+                    "{COUNT}", String.valueOf(cleared)));
+        } else {
+            boolean removed = plugin.getVpnService().removeCache(target);
+            sender.sendMessage(config.formatMessage(
+                    removed ? "messages.cache.clear.single" : "messages.cache.not-found",
+                    "{IP}", target));
+        }
+    }
 
-        if (!config.isWebhooksEnabled()) {
-            sender.sendMessage(config.getMessage("commands.webhook.disabled"));
+    private void sendCacheInfo(CommandSender sender, String target) {
+        PaperConfigManager config = plugin.getConfigManager();
+        String ip = resolveIp(target);
+        CacheEntry entry = plugin.getVpnService().getCacheEntry(ip);
+        if (entry == null) {
+            sender.sendMessage(config.formatMessage("messages.cache.not-found", "{IP}", ip));
+            return;
+        }
+        long ageMinutes = (System.currentTimeMillis() - entry.getTime()) / 60000L;
+        long totalTtlMinutes = plugin.getConfigManager().getCacheHours() * 60L;
+        long remainingMinutes = Math.max(0, totalTtlMinutes - ageMinutes);
+
+        String status = config.getMessage(entry.isVpn()
+                ? "messages.cache.info.status-vpn"
+                : "messages.cache.info.status-clean");
+
+        sender.sendMessage("");
+        sender.sendMessage(config.formatMessage("messages.cache.info.status", "{STATUS}", status));
+        sender.sendMessage(config.formatMessage("messages.cache.info.asn", "{ASN}", entry.getAsn()));
+        sender.sendMessage(config.formatMessage("messages.cache.info.country",
+                "{COUNTRY}", entry.getCountry()));
+        sender.sendMessage(config.formatMessage("messages.cache.info.time",
+                "{MINUTES}", String.valueOf(ageMinutes),
+                "{REMAINING}", String.valueOf(remainingMinutes)));
+        sender.sendMessage("");
+    }
+
+    private void handleWebhook(CommandSender sender, String label, String[] args) {
+        PaperConfigManager config = plugin.getConfigManager();
+        if (args.length < 2) {
+            sender.sendMessage(config.formatMessage("messages.webhook.usage", "{LABEL}", label));
             return;
         }
 
-        String targetEvent = "test";
-        if (args[0].equalsIgnoreCase("webhook") && args.length >= 2 && !args[1].equalsIgnoreCase("test")) {
-            targetEvent = args[1].toLowerCase();
-        } else if (args[0].equalsIgnoreCase("webhook") && args.length >= 3) {
-            targetEvent = args[2].toLowerCase();
-        } else if (args[0].equalsIgnoreCase("testwebhook") && args.length >= 2) {
-            targetEvent = args[1].toLowerCase();
+        switch (args[1].toLowerCase(Locale.ROOT)) {
+            case "toggle":
+                toggleWebhooks(sender);
+                break;
+
+            case "test":
+                handleWebhookTest(sender, label, args);
+                break;
+
+            default:
+                sender.sendMessage(config.formatMessage("messages.webhook.usage", "{LABEL}", label));
+                break;
+        }
+    }
+
+    /** Flips the root {@code enabled:} switch in webhooks.yml, keeping every comment. */
+    private void toggleWebhooks(CommandSender sender) {
+        PaperConfigManager config = plugin.getConfigManager();
+        boolean target = !config.isWebhooksEnabled();
+        File file = new File(plugin.getDataFolder(), "webhooks.yml");
+        if (!file.isFile()) {
+            plugin.loadWebhooksFile();
+        }
+        if (!WebhooksConfigUpdater.write(file.toPath(), target)) {
+            sender.sendMessage(config.getMessage("messages.webhook.save-failed"));
+            return;
+        }
+        plugin.loadWebhooksFile();
+        sender.sendMessage(config.formatMessage("messages.webhook.toggled",
+                "{STATUS}", onOff(config.isWebhooksEnabled())));
+    }
+
+    private void handleWebhookTest(CommandSender sender, String label, String[] args) {
+        PaperConfigManager config = plugin.getConfigManager();
+
+        String requested = args.length >= 3 ? args[2] : "";
+        String targetEvent = resolveTestEvent(requested);
+        if (targetEvent == null) {
+            sender.sendMessage(config.formatMessage("messages.usage.unknown-argument",
+                    "{INPUT}", requested, "{LABEL}", label));
+            return;
+        }
+
+        if (!config.isWebhooksEnabled()) {
+            sender.sendMessage(config.getMessage("messages.webhook.disabled"));
+            return;
         }
 
         String playerName = sender.getName();
-        sender.sendMessage(config.formatMessage("commands.webhook.sending", "{EVENT}", targetEvent));
+        sender.sendMessage(config.formatMessage("messages.webhook.sending", "{EVENT}", targetEvent));
 
         final String eventName = targetEvent;
-        PaperDiscordWebhook.send(eventName, playerName, "127.0.0.1", "AS15169 Google LLC", "Poland")
+        PaperDiscordWebhook.send(eventName, playerName, "127.0.0.1", "AS15169 Google LLC", "Poland", true)
                 .thenAccept(success -> reply(sender, () -> sender.sendMessage(config.formatMessage(
-                        success ? "commands.webhook.success" : "commands.webhook.failed",
+                        success ? "messages.webhook.success" : "messages.webhook.failed",
                         "{EVENT}", eventName))));
+    }
+
+    /**
+     * Maps {@code /antivpn webhook test [allowed|blocked]} to the webhooks.yml
+     * event name: no argument means the {@code test} embed, {@code allowed} is
+     * {@code vpn-allow} and {@code blocked} is {@code vpn-block}.
+     *
+     * @return the event name, or {@code null} when the argument is unknown
+     */
+    private static String resolveTestEvent(String input) {
+        if (input == null || input.trim().isEmpty()) {
+            return "test";
+        }
+        switch (input.trim().toLowerCase(Locale.ROOT)) {
+            case "test":
+                return "test";
+            case "allowed":
+            case "allow":
+            case "vpn-allow":
+                return "vpn-allow";
+            case "blocked":
+            case "block":
+            case "vpn-block":
+                return "vpn-block";
+            default:
+                return null;
+        }
     }
 
     private void handleLanguage(CommandSender sender, String label, String[] args) {
@@ -438,15 +493,14 @@ public class PaperCommandHandler implements CommandExecutor, TabCompleter {
         if (args.length < 2) {
             String current = plugin.getLanguage();
             sender.sendMessage("");
-            sender.sendMessage(config.getMessage("commands.lang.list-header"));
+            sender.sendMessage(config.getMessage("messages.lang.list-header"));
             for (String code : LanguageCatalog.codes()) {
                 sender.sendMessage(config.formatMessage(
-                        code.equals(current) ? "commands.lang.list-entry-selected" : "commands.lang.list-entry",
+                        code.equals(current) ? "messages.lang.list-entry-selected" : "messages.lang.list-entry",
                         "{LANGUAGE}", LanguageCatalog.displayName(code),
                         "{CODE}", code));
             }
-            sender.sendMessage(config.formatMessage("commands.lang.usage", "{LABEL}", label));
-            sender.sendMessage(config.getMessage("commands.lang.list-footer"));
+            sender.sendMessage(config.formatMessage("messages.lang.usage", "{LABEL}", label));
             sender.sendMessage("");
             return;
         }
@@ -454,19 +508,19 @@ public class PaperCommandHandler implements CommandExecutor, TabCompleter {
         String requested = args[1];
         String code = LanguageCatalog.resolve(requested);
         if (code == null) {
-            sender.sendMessage(config.formatMessage("commands.lang.invalid",
+            sender.sendMessage(config.formatMessage("messages.lang.invalid",
                     "{INPUT}", requested,
                     "{CODES}", String.join(", ", LanguageCatalog.codes())));
             return;
         }
         if (code.equals(plugin.getLanguage())) {
-            sender.sendMessage(config.formatMessage("commands.lang.current",
+            sender.sendMessage(config.formatMessage("messages.lang.current",
                     "{LANGUAGE}", LanguageCatalog.displayName(code),
                     "{CODE}", code));
             return;
         }
         if (plugin.setLanguage(code)) {
-            sender.sendMessage(plugin.getConfigManager().formatMessage("commands.lang.changed",
+            sender.sendMessage(plugin.getConfigManager().formatMessage("messages.lang.changed",
                     "{LANGUAGE}", LanguageCatalog.displayName(code),
                     "{CODE}", code));
         }
@@ -482,8 +536,7 @@ public class PaperCommandHandler implements CommandExecutor, TabCompleter {
 
         if (args.length == 1) {
             StringUtil.copyPartialMatches(args[0],
-                    Arrays.asList("reload", "status", "check", "whitelist", "clearcache", "cache",
-                            "testwebhook", "webhook", "lang"),
+                    Arrays.asList("reload", "status", "check", "whitelist", "cache", "webhook", "lang", "help"),
                     completions);
         } else if (args.length == 2 && args[0].equalsIgnoreCase("lang")) {
             StringUtil.copyPartialMatches(args[1], LanguageCatalog.codes(), completions);
@@ -493,16 +546,11 @@ public class PaperCommandHandler implements CommandExecutor, TabCompleter {
                 options.add(p.getName());
             }
             StringUtil.copyPartialMatches(args[1], options, completions);
-        } else if (args.length == 2 && args[0].equalsIgnoreCase("clearcache")) {
-            List<String> options = new ArrayList<>();
-            options.add("all");
-            options.addAll(plugin.getVpnService().getCachedIps());
-            StringUtil.copyPartialMatches(args[1], options, completions);
         } else if (args.length == 2 && args[0].equalsIgnoreCase("cache")) {
             StringUtil.copyPartialMatches(args[1], Arrays.asList("clear", "info"), completions);
         } else if (args.length == 3 && args[0].equalsIgnoreCase("cache") && args[1].equalsIgnoreCase("clear")) {
             List<String> options = new ArrayList<>();
-            options.add("all");
+            options.add("*");
             options.addAll(plugin.getVpnService().getCachedIps());
             StringUtil.copyPartialMatches(args[2], options, completions);
         } else if (args.length == 3 && args[0].equalsIgnoreCase("cache") && args[1].equalsIgnoreCase("info")) {
@@ -512,24 +560,11 @@ public class PaperCommandHandler implements CommandExecutor, TabCompleter {
             }
             StringUtil.copyPartialMatches(args[2], options, completions);
         } else if (args.length == 2 && args[0].equalsIgnoreCase("webhook")) {
-            StringUtil.copyPartialMatches(args[1],
-                    Arrays.asList("test", "vpn-block", "vpn-allow"), completions);
-        } else if (args.length == 2 && args[0].equalsIgnoreCase("testwebhook")) {
-            StringUtil.copyPartialMatches(args[1],
-                    Arrays.asList("test", "vpn-block", "vpn-allow"), completions);
+            StringUtil.copyPartialMatches(args[1], Arrays.asList("toggle", "test"), completions);
         } else if (args.length == 3 && args[0].equalsIgnoreCase("webhook") && args[1].equalsIgnoreCase("test")) {
-            StringUtil.copyPartialMatches(args[2],
-                    Arrays.asList("test", "vpn-block", "vpn-allow"), completions);
+            StringUtil.copyPartialMatches(args[2], Arrays.asList("allowed", "blocked"), completions);
         } else if (args.length == 2 && args[0].equalsIgnoreCase("whitelist")) {
-            StringUtil.copyPartialMatches(args[1],
-                    Arrays.asList("list", "add", "remove", "asn"), completions);
-        } else if (args.length == 3 && args[0].equalsIgnoreCase("whitelist") && args[1].equalsIgnoreCase("asn")) {
-            StringUtil.copyPartialMatches(args[2],
-                    Arrays.asList("list", "remove"), completions);
-        } else if (args.length == 4 && args[0].equalsIgnoreCase("whitelist") && args[1].equalsIgnoreCase("asn")
-                && args[2].equalsIgnoreCase("remove")) {
-            StringUtil.copyPartialMatches(args[3],
-                    plugin.getConfigManager().getWhitelistAsn(), completions);
+            StringUtil.copyPartialMatches(args[1], Arrays.asList("list", "add", "remove"), completions);
         } else if (args.length == 3 && args[0].equalsIgnoreCase("whitelist") && args[1].equalsIgnoreCase("add")) {
             List<String> options = new ArrayList<>();
             for (org.bukkit.entity.Player p : plugin.getServer().getOnlinePlayers()) {

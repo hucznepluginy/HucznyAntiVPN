@@ -22,7 +22,7 @@ events:
   # or <@&[discord role id]> (example: <@&12345678>) to mention role
   # also if you want to make sure the ping works just send it in discord!
 
-  # If you don't know how embeds works, you can set the test embed (/antivpn webhook-test) and see what you can change
+  # If you don't know how embeds works, send the test embed (/antivpn webhook test) and see what you can change
   # or ask us on our discord server! discord.gg/JpbpRBqSjV feel free to ask!
 
   vpn-block:
@@ -79,6 +79,7 @@ events:
           value: "{COUNTRY}"
           inline: true
   test:
+    enabled: true
     content: ""
     embed:
       enabled: true

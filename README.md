@@ -59,7 +59,7 @@ And if you REALLY need more, you can easily upgrade your plan there.
 </div>
 
 - **Every connection is verified** before the player joins (Paper pre-login, Velocity pre-login) - no client mod, no resource pack
-- **Block VPN, Proxy, Tor and Datacenter/Hosting** - everything ProxyCheck flags as `proxy: yes` is blocked, the datacenter `type` list (`Hosting`, `Datacenter`, `VPS`, `Business`, ...) is fully configurable and an optional `block-risk` threshold blocks anything with a high risk score
+- **Block VPN, Proxy, Tor and Datacenter/Hosting** - everything ProxyCheck flags as `proxy`/`vpn`/`tor`/`anonymous` is blocked, the hosting `type` list (`Hosting`, `Datacenter`, `VPS`, ...) is fully configurable, an optional `block-risk` threshold blocks anything with a high risk score and `block-asns` blocks specific networks by ASN - without touching regular home/business ISPs
 - **One JAR for Paper/Spigot and Velocity** - same file everywhere, nothing extra to download
 - **Choose what happens when the API dies** - `fail-mode: OPEN` lets players in, `CLOSED` keeps them out
 - **Your API quota is safe** - one request per IP (parallel logins share it), a JSON/MySQL cache and a backoff after the rate limit
@@ -88,7 +88,7 @@ And if you REALLY need more, you can easily upgrade your plan there.
 
 - **Try the check without waiting for a player** - `/antivpn check <ip|player>` prints country, ASN and the verdict instantly
 - **See what the plugin is doing** - `/antivpn status` shows cache size, TTL, cache hits, API errors, in-flight checks and fail-mode
-- **Inspect and clean the cache** - `/antivpn cache info <ip|player>` and `/antivpn clearcache <ip|all>`
+- **Inspect and clean the cache** - `/antivpn cache info <ip|player>` and `/antivpn cache clear <ip|*>`
 - Use **JSON (default) or MySQL** - the MySQL JDBC driver is **bundled**, nothing else to install
 - **Shared cache** - when both Paper and Velocity point at the same MySQL database they never check the same address twice
 - API failures are **never cached as "clean"**, so an outage cannot create a permanent hole in your protection
@@ -96,7 +96,7 @@ And if you REALLY need more, you can easily upgrade your plan there.
 - Easily **reload the whole configuration** (config, messages, whitelist, webhooks, MOTD) with one command, no restart required
 - Fully **translated messages** in `lang/` (`en`, `pl`) with **in-game switching** - `/antivpn lang pl`
 - bStats is working but you can always disable it in `plugins/bStats/config.yml`
-- **Tab completion** on every sub-command, including `/antivpn` → `whitelist` → `asn` → `add`
+- **Tab completion** on every sub-command, including `/antivpn` → `webhook` → `test` → `allowed` and `/antivpn` → `whitelist` → `remove` → `AS5617`
 
 <div align="center">
 
@@ -106,17 +106,16 @@ And if you REALLY need more, you can easily upgrade your plan there.
 
 | Command | Description |
 | --- | --- |
-| `/antivpn` | Shows the help screen |
+| `/antivpn` / `/antivpn help` | Shows the help screen |
 | `/antivpn status` | Verification status, cache, fail-mode and API errors |
 | `/antivpn check <ip\|player>` | Looks an address (or an online player's address) up right now |
 | `/antivpn cache info <ip\|player>` | Details of a cached entry (verdict, ASN, country, remaining TTL) |
-| `/antivpn clearcache <ip\|all>` | Clears one address or the whole cache |
-| `/antivpn whitelist list` | Lists whitelisted addresses, players and ASNs |
-| `/antivpn whitelist add <ip\|player>` | Adds an address or a player name to the whitelist (type detected automatically) |
-| `/antivpn whitelist remove <ip\|player>` | Removes an address or a player name from the whitelist |
-| `/antivpn whitelist asn list` | Lists whitelisted ASNs (mobile carriers) |
-| `/antivpn whitelist asn remove <AS12345>` | Removes an ASN from the whitelist (adding one is done in `whitelist.yml`) |
-| `/antivpn testwebhook [event]` | Sends a test Discord webhook (e.g. `vpn-block`) |
+| `/antivpn cache clear <ip\|*>` | Clears one address or the whole cache (`*` clears everything) |
+| `/antivpn whitelist list` | Lists the whitelist grouped by type: IP addresses, players and ASNs |
+| `/antivpn whitelist add <ip\|player\|asn>` | Adds an address, a player name or an ASN (`1.2.3.4`, `Notch`, `AS12345`, `asn:12345`) |
+| `/antivpn whitelist remove <ip\|player\|asn>` | Removes any whitelist entry (type detected automatically, prefix optional) |
+| `/antivpn webhook toggle` | Turns Discord notifications on/off in `webhooks.yml` (comments are kept) |
+| `/antivpn webhook test [allowed\|blocked]` | Sends a test Discord webhook (`allowed` = `vpn-allow`, `blocked` = `vpn-block`, nothing = `test`) |
 | `/antivpn lang [code]` | Shows the language list or switches it (`en`, `pl`) and saves the choice |
 | `/antivpn reload` | Reloads config, messages, whitelist, webhooks and storage |
 
@@ -145,7 +144,7 @@ Every message above (including the help lines) is editable in `lang/<code>.yml`.
 1. **Whitelist first** - a whitelisted address, player name, ASN or the `antivpn.bypass` permission ends the check with a pass (the ASN list even wins over a positive VPN verdict).
 2. **Cache second** - a fresh entry (younger than `api.keep-cached-for`) is used, so the API is not touched at all.
 3. **Coalescing** - parallel logins from the same address wait for the **one** request that is already in flight.
-4. **API** - ProxyCheck returns `proxy`, `type`, `risk`, `country` and `asn`. The verdict is blocked when **any** of these is true: `proxy: yes`, the `type` is listed in `block-types` (only while `block-datacenter` is on), or the `risk` score reaches `block-risk`. The verdict is then cached.
+4. **API** - the plugin queries ProxyCheck **v3** (`/v3/<ip>`), which returns `network`, `location` and `detections` (`proxy`, `vpn`, `tor`, `anonymous`, `hosting`, `risk`). The verdict is blocked when **any** of these is true: any anonymizer detection is set, the ASN is on `block-asns`, the `risk` score reaches `block-risk`, or the network `type` is listed in `block-types` / `detections.hosting` is true (both only while `block-datacenter` is on). The verdict is then cached.
 5. **Failure** - timeouts, network errors and rate limits are handled by `fail-mode` and are **not** written to the cache.
 
 <div align="center">
@@ -191,24 +190,33 @@ api:
   keep-cached-for: "24"
 
 detection:
-  # Master switch for the "type" check below: with false the whole block-types
-  # list is ignored (proxy: yes and block-risk keep working on their own).
+  # Master switch for the network "type" / hosting check below: with false the
+  # whole block-types list and the ProxyCheck "hosting" detection are ignored
+  # (proxy/VPN/Tor detections, block-risk and block-asns work on their own).
   block-datacenter: true
-  # ProxyCheck "type" values treated as datacenter / unwanted networks
+  # ProxyCheck network "type" values treated as hosting / datacenter networks.
+  # ProxyCheck's "hosting" detection (v3 detections.hosting) counts as the
+  # "Hosting" entry of this list.
   #
-  # "Business" is here on purpose: corporate and business-class ranges are
-  # reported by ProxyCheck as  proxy: no, type: Business, risk: 0  - so neither
-  # the VPN flag nor the risk score catches them. Remove "Business" if players
-  # behind a company network should be allowed in.
+  # Do NOT add "Business" here: ProxyCheck reports most home fibre/cable ISPs as
+  #  proxy: no, type: Business, risk: 0  - adding it blocks regular players.
+  # To block one specific provider classified as Business, use block-asns below.
   block-types:
     - "Hosting"
     - "Datacenter"
     - "VPS"
-    - "Business"
+
+  # Specific ASNs that are always blocked, even when ProxyCheck reports the
+  # address as clean (e.g. a hosting provider classified as "Business").
+  # Empty list = disabled. Case-insensitive, "AS" prefix optional.
+  # Example:
+  #   block-asns:
+  #     - "AS202520"
+  block-asns: []
 
   # Extra safety net: block when the ProxyCheck risk score is at least this value.
-  # 0 disables the rule (only proxy:yes and the block-types list above are used,
-  # and that list only while block-datacenter is true).
+  # 0 disables the rule (only the detections above, block-types and block-asns
+  # are used, and block-types only while block-datacenter is true).
   # Range: 0-100. A sane value is 33-66; anything low starts blocking real players.
   # Remember that addresses behind VPN providers rarely have a high risk score,
   # which is why block-types has to cover them as well.
@@ -217,23 +225,38 @@ detection:
 
 ### `block-datacenter` vs `block-types`
 
-`block-datacenter` is the **master switch** for the `type` field: with `false` the whole `block-types` list is ignored, as there is nothing to match against. The `proxy: yes` flag and `block-risk` do **not** depend on it.
+`block-datacenter` is the **master switch** for the network-type check: with `false` the whole `block-types` list and the ProxyCheck `detections.hosting` flag are ignored. The anonymizer detections (`proxy`/`vpn`/`tor`/`anonymous`), `block-risk` and `block-asns` do **not** depend on it.
 
-So if one category should be allowed - corporate players showing up as `Business`, for example - remove that entry from `block-types`. Turning `block-datacenter` off instead would also stop blocking `Hosting`, `Datacenter` and `VPS`.
+`detections.hosting` from ProxyCheck v3 is treated like the `Hosting` entry of `block-types` - remove `Hosting` from the list to allow hosting networks while still blocking, say, `VPS`.
 
-### Business and datacenter addresses (`risk: 0`)
+### What gets blocked (and what does not)
 
-Some of the most common VPN exits are sold as **business** or hosting space, and ProxyCheck reports them as:
+The plugin is deliberately **lenient**: when ProxyCheck has no clear signal, the player is let in. It blocks when at least one of these is true:
+
+- ProxyCheck flagged the address as `proxy`, `vpn`, `tor` or `anonymous` (`detections.*`),
+- the address belongs to an ASN on `block-asns` (an ASN on the whitelist always wins over this list),
+- the risk score (`detections.risk`) reaches `block-risk` (when it is above 0),
+- `detections.hosting` is true or `network.type` is on the `block-types` list, and `block-datacenter` is enabled.
+
+ProxyCheck reports most home fibre and cable lines as `type: Business` with no detections:
 
 ```json
-{ "proxy": "no", "type": "Business", "risk": 0 }
+{ "network": { "type": "Business" }, "detections": { "proxy": false, "vpn": false, "tor": false, "hosting": false, "risk": 0 } }
 ```
 
-A check that only looks at `proxy` (or only at the risk score) would let such an address in - the VPN flag is `no` and the risk is `0`. That is why `type` is compared with `block-types` and `Business` ships in the default list. If players behind a company network should be allowed, remove `Business` from the list (or whitelist their ASN).
+That is why `Business` is **not** in the default `block-types` - adding it blocks ordinary players. Some hosting providers look the same in the structured data (`type: Business`, `hosting: false`, `risk: 0`, e.g. IceHost `AS202520`); by default they are allowed. To block one of them on purpose, add its ASN to `block-asns`:
+
+```yaml
+detection:
+  block-asns:
+    - "AS202520"
+```
 
 `block-risk` is the second safety net and works independently of the VPN flag: with `block-risk: 33` every address whose score is **33 or higher** is refused, `0` disables the rule, and an address with an unknown score is never blocked by it.
 
-> Changing `detection` settings only affects **new** lookups - cached verdicts live for `api.keep-cached-for`. Run `/antivpn clearcache all` (or `/antivpn reload`, which also reloads the config) after editing them, otherwise an address that was allowed before stays allowed until its entry expires.
+> Upgrading from an older config? Remove `Business` from `detection.block-types` (the plugin logs a warning at startup when it is still there) and run `/antivpn cache clear *`.
+
+> Changing `detection` settings only affects **new** lookups - cached verdicts live for `api.keep-cached-for`. Run `/antivpn cache clear *` (or `/antivpn reload`, which also reloads the config) after editing them, otherwise an address that was allowed before stays allowed until its entry expires.
 
 ### Fail mode
 
@@ -270,8 +293,8 @@ whitelist:
   - "asn:AS5617"   # Orange Polska
 ```
 
-- `/antivpn whitelist add <value>` detects the type itself: a valid address becomes `ip:...`, a player name `player:...`. The file is rewritten in place, so every comment, inline note and the order of the entries is kept.
-- ASNs are added by hand (`asn:AS5617`) - they are compared case-insensitively and always win over a positive VPN verdict. `/antivpn whitelist asn remove AS5617` removes them again.
+- `/antivpn whitelist add <value>` detects the type itself: a valid address becomes `ip:...`, a player name `player:...` and an ASN `asn:AS5617` (write it as `AS5617`, `as5617`, `asn:5617` or `asn:AS5617` - digits alone stay a player name). The file is rewritten in place, so every comment, inline note and the order of the entries is kept.
+- `/antivpn whitelist remove <value>` works the same way for every type and `/antivpn whitelist list` groups the entries into IP / players / ASN sections. ASNs are compared case-insensitively and always win over a positive VPN verdict.
 - Old, unprefixed entries are still read and auto-detected, so upgrading cannot silently un-whitelist anybody.
 
 <div align="center">
@@ -282,7 +305,7 @@ whitelist:
 
 Everything lives in `webhooks.yml`: enable/disable, server name, bot name and avatar, multiple URLs, and one embed per event. Available placeholders: `{PLAYER}`, `{IP}`, `{COUNTRY}`, `{ASN}`, `{SERVER}`, `{DATE}`, `{TIME}`.
 
-Per event you can configure: `title`, `description`, `color` (name or hex), `thumbnail`, `image`, `footer`, `footer-icon`, `fields` (name/value/inline) and `ping`. Test it with `/antivpn testwebhook vpn-block` - the placeholder URL (`PASTE_YOUR_WEBHOOK_HERE`) is ignored until you replace it, so a fresh install never spams anything.
+Per event you can configure: `title`, `description`, `color` (name or hex), `thumbnail`, `image`, `footer`, `footer-icon`, `fields` (name/value/inline) and `ping`. Toggle notifications with `/antivpn webhook toggle` (rewrites only the root `enabled:` line, every comment stays) and test them with `/antivpn webhook test [allowed|blocked]` - `allowed` sends the `vpn-allow` embed, `blocked` the `vpn-block` one and no argument the `test` embed, even when that event is switched off in the file. The placeholder URL (`PASTE_YOUR_WEBHOOK_HERE`) is ignored until you replace it, so a fresh install never spams anything.
 
 <div align="center">
 
@@ -307,6 +330,7 @@ plugins/HucznyAntiVPN/
 
 - Switch in game with `/antivpn lang pl` - the choice is saved into `config.yml` (`settings.language`) **without destroying your comments**, or set `settings.language: "pl"` by hand.
 - A missing key in the chosen file is taken from `en.yml`, so a translation does not have to be complete.
+- Every text lives in the `messages:` section (`messages.help`, `messages.status.*`, `messages.whitelist.*`, ...) and the `&8» &7` prefix is already part of each line - there is no separate `prefix:` key any more. The help screen is a YAML list (`messages.help`), so adding or removing a line needs no code change.
 - Want another language? Copy `en.yml` as e.g. `de.yml`, translate it and register the code in `LanguageCatalog` (`pl.hukalan.antivpn.universal.lang`). The list is shared by Paper and Velocity.
 
 <div align="center">
@@ -328,9 +352,10 @@ Opt out any time: `plugins/bStats/config.yml` → `enabled: false`. The plugin w
 - **Nothing is blocked behind a proxy** - the plugin sees the proxy address (`127.0.0.1`), not the player's. Install the jar on the **Velocity** proxy. If you keep it on the backend, `settings.bungeecord: true` in `spigot.yml` (legacy BungeeCord forwarding) has to stay `false`, while Velocity uses `player-info-forwarding-mode = "modern"` and the backend enables `proxies.velocity.enabled: true` in `config/paper-global.yml`.
 - **Upgrading from 1.x** - your old `messages.yml` is moved into `lang/` automatically and a copy is kept as `messages.yml.old`, so nothing you translated is lost.
 - **`API key: MISSING!` in `/antivpn status`** - the placeholder key was not replaced or `/antivpn reload` was not run.
-- **A player on a "business"/corporate IP gets through** - ProxyCheck reports those as `proxy: no`, `type: Business`, `risk: 0`. Keep `Business` in `detection.block-types` (default) and/or set `detection.block-risk`; whitelist the ASN of a company you trust instead of dropping the whole rule.
-- **Mobile players (LTE/5G, CGNAT) get kicked** - add their ASN (`asn:AS12345` in `whitelist.yml`) instead of disabling the protection.
-- **A legit player is blocked once** - `/antivpn whitelist add <player>` or give `antivpn.bypass`; the cached verdict can also be cleared with `/antivpn clearcache <ip>`.
+- **A player on a home fibre/cable IP used to be blocked** - ProxyCheck reports those as `type: Business` with no detections. `Business` is no longer in the default `detection.block-types`; if you added it back, remove it and run `/antivpn cache clear *`. A provider you really want to block can be added to `detection.block-asns` (e.g. `AS202520`) instead.
+- **A hosting provider classified as "Business" gets through** - ProxyCheck reports no clear signal for it, so the plugin lets it in by design. Add its ASN to `detection.block-asns`.
+- **Mobile players (LTE/5G, CGNAT) get kicked** - add their ASN with `/antivpn whitelist add AS12345` (or `asn:AS12345` in `whitelist.yml`) instead of disabling the protection.
+- **A legit player is blocked once** - `/antivpn whitelist add <player>` or give `antivpn.bypass`; the cached verdict can also be cleared with `/antivpn cache clear <ip>`.
 - **`Could not connect to MySQL … falling back to JSON`** - logins keep working on the JSON cache, but the shared cache is off. The console line now contains the real cause together with the `user@host:port/database` it tried: `Unknown database` → create it (`CREATE DATABASE hucznyantivpn;`), `Access denied` → wrong user/password or missing privileges, `Communications link failure` / `Connection refused` → nothing is listening there (service down, wrong port, firewall). Fix `storage.mysql` in `database.yml` and run `/antivpn reload` - it reconnects immediately; `/antivpn status` shows `JSON (MySQL unavailable)` until then.
 - **Logins feel slow** - lower `api.timeout-seconds` and/or raise `max-concurrent-checks`; with a warm cache no request is made at all.
 

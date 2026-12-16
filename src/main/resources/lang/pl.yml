@@ -3,150 +3,134 @@
 # ====================================================================== #
 #
 # Dostępne zmienne w wiadomościach:
-#   {PREFIX} {PLAYER} {IP} {COUNTRY} {ASN} {LABEL} {LANGUAGE} {CODE} {CODES}
+#   {PLAYER} {IP} {COUNTRY} {ASN} {LABEL} {LANGUAGE} {CODE} {CODES}
 #   {VERSION} {STORAGE} {CACHE_SIZE} {TTL} {TOTAL_CHECKS} {TOTAL_BLOCKS}
 #   {WHITELIST_COUNT} {WEBHOOKS_STATUS} {NOTIFY_STATUS} {DATACENTER_STATUS}
 #   {API_STATUS} {CACHE_HITS} {API_ERRORS} {LAST_API_STATUS} {FAIL_MODE}
-#   {IN_FLIGHT} {STATUS} {COUNT} {ENTRY} {EVENT} {MINUTES} {REMAINING} {RISK}
+#   {IN_FLIGHT} {STATUS} {COUNT} {ENTRY} {INPUT} {EVENT} {MINUTES} {REMAINING} {RISK}
 #
 # Kolory zapisujemy klasycznymi kodami '&'.
-# Język wybierasz w config.yml (language: pl) lub komendą /antivpn lang <kod>.
+# Język wybierasz w config.yml (settings.language: pl) lub komendą /antivpn lang <kod>.
 # ====================================================================== #
 
-# Prefiks pluginu przed wiadomościami na czacie
-prefix: "&c&lAntiVPN &8» &7"
-
-# Krótkie słowa używane w wyniku /antivpn status
-# (klucze "yes"/"no" są w cudzysłowie celowo - YAML bez cudzysłowu czyta je jako boolean)
-state:
-  enabled: "&awłączone"
-  disabled: "&cwyłączone"
-  "yes": "&atak"
-  "no": "&cnie"
-  configured: "&askonfigurowany"
-  missing: "&c&lBRAK!"
-  fail-open: "&aOPEN"
-  fail-closed: "&cCLOSED"
-
-# Ekran wyświetlany graczowi wyrzuconemu za VPN / proxy
-# Zmienne: {PREFIX}, {IP}, {COUNTRY}, {ASN}
-kick-message: |-
-  &c&lPOŁĄCZENIE ZABLOKOWANE
-  &7Wykryto aktywne połączenie przez &cVPN&7, &cProxy &7lub &cHosting&7.
-  
-  &8» &7Twoje IP: &f{IP}
-  &8» &7Lokalizacja: &f{COUNTRY}
-  &8» &7Dostawca: &f{ASN}
-  
-  &7Jeśli uważasz, że to błąd, zgłoś się do administracji serwera.
-
-# Ekran wyświetlany gdy fail-mode: CLOSED i nie udało się zweryfikować IP
-kick-message-fail-closed: |-
-  {PREFIX}&cNie możemy teraz zweryfikować Twojego połączenia.
-  &cSpróbuj ponownie za chwilę.
-
-# Powiadomienie dla administracji (uprawnienie antivpn.notify)
-# Zmienne: {PREFIX}, {PLAYER}, {IP}, {COUNTRY}, {ASN}
-staff-notify: "{PREFIX}&cGracz &e{PLAYER} &cpróbował wejść z &4VPN/Proxy&c! &8(&7{COUNTRY}&8, &7{IP}&8)"
-
-no-permission: "{PREFIX}&cNie posiadasz uprawnień do tej komendy!"
-reload-success: "{PREFIX}&aPomyślnie przeładowano konfigurację i pliki językowe!"
-
-commands:
+# Messages Settings
+messages:
+  # Ekran pomocy: /antivpn lub /antivpn help
   help:
-    header: "&8&m--------&r {PREFIX}&eDostępne komendy &8&m--------"
-    reload: " &e/{LABEL} reload &8- &7Przeładuj konfigurację i wiadomości"
-    status: " &e/{LABEL} status &8- &7Status weryfikacji i statystyki"
-    check: " &e/{LABEL} check <ip|gracz> &8- &7Sprawdź adres IP w bazie"
-    clearcache: " &e/{LABEL} clearcache <ip|all> &8- &7Wyczyść IP lub cały cache"
-    cache-info: " &e/{LABEL} cache info <ip|gracz> &8- &7Szczegóły wpisu w cache"
-    whitelist: " &e/{LABEL} whitelist <add|remove|list|asn> &8- &7Zarządzanie białą listą"
-    webhook: " &e/{LABEL} testwebhook [event] &8- &7Przetestuj webhook Discord"
-    lang: " &e/{LABEL} lang <kod> &8- &7Zmień język pluginu"
-    footer: "&8&m------------------------------------"
+    - ""
+    - "&7 &8» &e/{LABEL} reload &7- &fPrzeładuj konfigurację i wiadomości"
+    - "&7 &8» &e/{LABEL} status &7- &fStatus weryfikacji i statystyki"
+    - "&7 &8» &e/{LABEL} check <ip|gracz> &7- &fSprawdź adres IP w bazie"
+    - "&7 &8» &e/{LABEL} cache clear <ip|*> &7- &fWyczyść IP lub cały cache"
+    - "&7 &8» &e/{LABEL} cache info <ip|gracz> &7- &fSzczegóły wpisu w cache"
+    - "&7 &8» &e/{LABEL} whitelist <list|add|remove> [wpis] &7- &fZarządzanie białą listą"
+    - "&7 &8» &e/{LABEL} webhook <toggle|test> [allowed|blocked] &7- &fZarządzanie webhookami Discord"
+    - "&7 &8» &e/{LABEL} lang [kod] &7- &fZmiana języka pluginu"
+    - ""
+  usage:
+    unknown-argument: "&8» &7Nieznany argument &c{INPUT}&7. Wpisz &c/{LABEL} help &7aby zobaczyć dostępne komendy."
+  permission:
+    cant-use: "&8» &7Nie posiadasz uprawnień do użycia tej komendy."
+  reload:
+    success: "&8» &7Pomyślnie przeładowano konfigurację pluginu &f&lHucznyAntiVPN&r&7."
+  # Krótkie słowa używane w wyniku /antivpn status i /antivpn webhook toggle
+  # (klucze "yes"/"no" są w cudzysłowie celowo - YAML bez cudzysłowu czyta je jako boolean)
+  state:
+    enabled: "&awłączone"
+    disabled: "&cwyłączone"
+    "yes": "&atak"
+    "no": "&cnie"
+    configured: "&askonfigurowany"
+    missing: "&c&lBRAK!"
+    fail-open: "&aOPEN"
+    fail-closed: "&cCLOSED"
+  # Ekran wyświetlany graczowi wyrzuconemu za VPN / proxy
+  kick:
+    denied: |-
+      &c&lPOŁĄCZENIE ZABLOKOWANE
+      &7Wykryto aktywne połączenie przez &cVPN&7, &cProxy &7lub &cHosting&7.
 
+      &8» &7Twoje IP: &f{IP}
+      &8» &7Lokalizacja: &f{COUNTRY}
+      &8» &7Dostawca: &f{ASN}
+
+      &7Jeśli uważasz, że to błąd, zgłoś się do administracji serwera.
+    # Ekran wyświetlany, gdy fail-mode: CLOSED i nie udało się zweryfikować IP
+    fail-closed: |-
+      &8» &cNie możemy teraz zweryfikować Twojego połączenia.
+      &cSpróbuj ponownie za chwilę.
+  # Powiadomienie dla administracji (uprawnienie antivpn.notify)
+  staff-notify: "&8» &cGracz &e{PLAYER} &cpróbował wejść z &4VPN/Proxy&c! &8(&7{COUNTRY}&8, &7{IP}&8)"
   status:
-    header: "&8&m--------&r {PREFIX}&eStatus pluginu &8&m--------"
-    version: " &8» &7Wersja: &f{VERSION}"
-    language: " &8» &7Język: &f{LANGUAGE}"
-    storage: " &8» &7Tryb zapisu: &f{STORAGE}"
-    cache: " &8» &7Wpisy w cache: &f{CACHE_SIZE} &8(&7TTL: {TTL}h&8)"
-    checks: " &8» &7Wszystkie sprawdzenia: &f{TOTAL_CHECKS}"
-    blocks: " &8» &7Zablokowane połączenia: &c{TOTAL_BLOCKS}"
-    whitelist: " &8» &7Wpisy na białej liście: &f{WHITELIST_COUNT}"
-    webhooks: " &8» &7Powiadomienia Discord: {WEBHOOKS_STATUS}"
-    notify: " &8» &7Alerty staffu: {NOTIFY_STATUS}"
-    datacenter: " &8» &7Blokada datacenter: {DATACENTER_STATUS}"
-    risk: " &8» &7Próg ryzyka: &f{RISK}"
-    api-key: " &8» &7Klucz API: {API_STATUS}"
-    cache-hits: " &8» &7Trafienia cache: &f{CACHE_HITS}"
-    api-errors: " &8» &7Błędy API: {API_ERRORS}"
-    last-api-status: " &8» &7Ostatni status API: &f{LAST_API_STATUS}"
-    fail-mode: " &8» &7Tryb awarii: {FAIL_MODE}"
-    in-flight: " &8» &7Sprawdzenia w toku: &f{IN_FLIGHT}"
-    footer: "&8&m------------------------------------"
-
+    version: "&8» &7Wersja: &f{VERSION}"
+    language: "&8» &7Język: &f{LANGUAGE}"
+    storage: "&8» &7Tryb zapisu: &f{STORAGE}"
+    cache: "&8» &7Wpisy w cache: &f{CACHE_SIZE} &8(&7TTL: {TTL}h&8)"
+    checks: "&8» &7Wszystkie sprawdzenia: &f{TOTAL_CHECKS}"
+    blocks: "&8» &7Zablokowane połączenia: &c{TOTAL_BLOCKS}"
+    whitelist: "&8» &7Wpisy na białej liście: &f{WHITELIST_COUNT}"
+    webhooks: "&8» &7Powiadomienia Discord: {WEBHOOKS_STATUS}"
+    notify: "&8» &7Alerty staffu: {NOTIFY_STATUS}"
+    datacenter: "&8» &7Blokada datacenter: {DATACENTER_STATUS}"
+    risk: "&8» &7Próg ryzyka: &f{RISK}"
+    api-key: "&8» &7Klucz API: {API_STATUS}"
+    cache-hits: "&8» &7Trafienia cache: &f{CACHE_HITS}"
+    api-errors: "&8» &7Błędy API: {API_ERRORS}"
+    last-api-status: "&8» &7Ostatni status API: &f{LAST_API_STATUS}"
+    fail-mode: "&8» &7Tryb awarii: {FAIL_MODE}"
+    in-flight: "&8» &7Sprawdzenia w toku: &f{IN_FLIGHT}"
   check:
-    usage: "{PREFIX}&cPoprawne użycie: &f/{LABEL} check <ip|gracz>"
-    invalid-ip: "{PREFIX}&cPodaj poprawny adres IP lub nick gracza online."
-    checking: "{PREFIX}&7Sprawdzanie adresu IP &f{IP}&7 w bazie..."
-    header: "&8&m--------&r {PREFIX}&eWynik weryfikacji &8&m--------"
-    line-ip: " &8» &7Adres IP: &f{IP}"
-    line-status: " &8» &7Status: {STATUS}"
+    usage: "&8» &7Poprawne użycie: &c/{LABEL} check <ip|gracz>"
+    invalid-ip: "&8» &7Podaj poprawny adres IP lub nick gracza online."
+    checking: "&8» &7Sprawdzanie adresu IP &f{IP}&7 w bazie..."
+    line-ip: "&8» &7Adres IP: &f{IP}"
+    line-status: "&8» &7Status: {STATUS}"
     status-vpn: "&c&lWYKRYTO VPN / PROXY"
     status-clean: "&a&lBEZPIECZNE (czyste IP)"
-    line-country: " &8» &7Kraj: &f{COUNTRY}"
-    line-asn: " &8» &7Operator / ASN: &f{ASN}"
-    footer: "&8&m------------------------------------"
-
-  clearcache:
-    usage: "{PREFIX}&cPoprawne użycie: &f/{LABEL} clearcache <ip|all>"
-    cleared-all: "{PREFIX}&aPomyślnie wyczyszczono cache &8(&f{COUNT} &awpisów&8)!"
-    cleared-single: "{PREFIX}&aUsunięto &f{IP} &az pamięci podręcznej."
-    not-found: "{PREFIX}&cAdres &f{IP} &cnie znajduje się w cache."
-
+    line-country: "&8» &7Kraj: &f{COUNTRY}"
+    line-asn: "&8» &7Operator / ASN: &f{ASN}"
   cache:
-    usage: "{PREFIX}&cPoprawne użycie: &f/{LABEL} cache <clear|info> [ip|all]"
-    info-header: "&8&m--------&r {PREFIX}&eWpis w pamięci cache &8&m--------"
-    info-status: " &8» &7Weryfikacja: {STATUS}"
-    status-vpn: "&c&lTAK (zablokowany)"
-    status-clean: "&a&lNIE (dozwolony)"
-    info-asn: " &8» &7Operator: &f{ASN}"
-    info-country: " &8» &7Lokalizacja: &f{COUNTRY}"
-    info-time: " &8» &7Zapisano: &f{MINUTES} min temu &8(wygaśnie za &f{REMAINING} min&8)"
-    info-footer: "&8&m--------------------------------------------"
-
+    usage: "&8» &7Poprawne użycie: &c/{LABEL} cache <clear|info> [ip|*]"
+    clear:
+      all: "&8» &7Pomyślnie wyczyszczono cache &8(&f{COUNT} &7wpisów&8)."
+      single: "&8» &7Usunięto &f{IP} &7z pamięci podręcznej."
+    not-found: "&8» &7Adres &f{IP} &7nie znajduje się w cache."
+    info:
+      status: "&8» &7Weryfikacja: {STATUS}"
+      status-vpn: "&c&lTAK (zablokowany)"
+      status-clean: "&a&lNIE (dozwolony)"
+      asn: "&8» &7Operator: &f{ASN}"
+      country: "&8» &7Lokalizacja: &f{COUNTRY}"
+      time: "&8» &7Zapisano: &f{MINUTES} min temu &8(wygaśnie za &f{REMAINING} min&8)"
   whitelist:
-    usage: "{PREFIX}&cPoprawne użycie: &f/{LABEL} whitelist <list|add|remove|asn> [wpis]"
-    list-header: "{PREFIX}&eWpisy na białej liście &8(&7{COUNT}&8):"
-    list-empty: " &7Biała lista jest obecnie pusta."
-    list-entry: " &8- &f{ENTRY}"
-    added-ip: "{PREFIX}&aDodano adres IP &f{ENTRY} &ado białej listy."
-    added-player: "{PREFIX}&aDodano gracza &f{ENTRY} &ado białej listy."
-    invalid: "{PREFIX}&cTo nie jest adres IP ani nazwa gracza (3-16 liter, cyfr lub _)!"
-    asn-manual: "{PREFIX}&cASN nie można dodać komendą - dopisz &f{ENTRY} &cręcznie w whitelist.yml."
-    already-exists: "{PREFIX}&cWpis &f{ENTRY} &cznajduje się już na białej liście!"
-    removed: "{PREFIX}&aUsunięto &f{ENTRY} &az białej listy."
-    not-found: "{PREFIX}&cWpis &f{ENTRY} &cnie istnieje na białej liście!"
-    asn-usage: "{PREFIX}&cPoprawne użycie: &f/{LABEL} whitelist asn <list|remove> [asn]"
-    asn-list-header: "{PREFIX}&eDozwolone ASN &8(&7{COUNT}&8):"
-    asn-list-empty: " &7Lista ASN jest pusta."
-    asn-list-entry: " &8- &f{ENTRY}"
-    asn-removed: "{PREFIX}&aUsunięto ASN &f{ENTRY} &az białej listy."
-    asn-not-found: "{PREFIX}&cASN &f{ENTRY} &cnie istnieje na białej liście!"
-
+    usage: "&8» &7Poprawne użycie: &c/{LABEL} whitelist <list|add|remove> [wpis]"
+    list:
+      header: "&8» &7Biała lista &8(&7{COUNT}&8):"
+      empty: "  &7Biała lista jest pusta."
+      ip: "  &8» &7IP:"
+      player: "  &8» &7Gracze:"
+      asn: "  &8» &7ASN:"
+      entry: "    &8- &f{ENTRY}"
+    added-ip: "&8» &7Dodano adres IP &f{ENTRY} &7do białej listy."
+    added-player: "&8» &7Dodano gracza &f{ENTRY} &7do białej listy."
+    added-asn: "&8» &7Dodano ASN &f{ENTRY} &7do białej listy."
+    already-exists: "&8» &7Wpis &f{ENTRY} &7znajduje się już na białej liście."
+    invalid: "&8» &7To nie jest adres IP, nazwa gracza &8(3-16 liter, cyfr lub _&8) ani ASN &8(np. &7AS12345&8)."
+    removed: "&8» &7Usunięto &f{ENTRY} &7z białej listy."
+    not-found: "&8» &7Wpis &f{ENTRY} &7nie istnieje na białej liście."
   webhook:
-    disabled: "{PREFIX}&cWebhooki Discord są wyłączone w webhooks.yml!"
-    sending: "{PREFIX}&7Wysyłanie testowego powiadomienia Discord (&e{EVENT}&7)..."
-    success: "{PREFIX}&aPowiadomienie Discord (&e{EVENT}&a) zostało wysłane!"
-    failed: "{PREFIX}&cNie udało się wysłać powiadomienia na Discord! Sprawdź adres URL w webhooks.yml."
-
+    usage: "&8» &7Poprawne użycie: &c/{LABEL} webhook <toggle|test> [allowed|blocked]"
+    disabled: "&8» &7Webhooki Discord są wyłączone w &fwebhooks.yml&7."
+    toggled: "&8» &7Webhooki Discord: {STATUS}"
+    save-failed: "&8» &7Nie udało się zapisać zmian w &fwebhooks.yml&7."
+    sending: "&8» &7Wysyłanie testowego powiadomienia Discord &8(&e{EVENT}&8)..."
+    success: "&8» &7Powiadomienie Discord &8(&e{EVENT}&8) zostało wysłane."
+    failed: "&8» &7Nie udało się wysłać powiadomienia na Discord. Sprawdź adres URL w &fwebhooks.yml&7."
   lang:
-    usage: " &e/{LABEL} lang <kod> &8- &7Zmień język pluginu"
-    current: "{PREFIX}&7Aktualny język: &f{LANGUAGE} &8(&7{CODE}&8)"
-    changed: "{PREFIX}&aZmieniono język na &f{LANGUAGE} &8(&7{CODE}&8)&a."
-    invalid: "{PREFIX}&cNieznany język: &f{INPUT}&c. Dostępne: &f{CODES}"
-    list-header: "&8&m--------&r {PREFIX}&eDostępne języki &8&m--------"
-    list-entry: " &8- &f{LANGUAGE} &8(&7{CODE}&8)"
-    list-entry-selected: " &8- &a{LANGUAGE} &8(&7{CODE}&8) &a<- aktywny"
-    list-footer: "&8&m----------------------------------------"
+    usage: "&8» &7Poprawne użycie: &c/{LABEL} lang <kod>"
+    current: "&8» &7Aktualny język: &f{LANGUAGE} &8(&7{CODE}&8)"
+    changed: "&8» &7Zmieniono język na &f{LANGUAGE} &8(&7{CODE}&8)."
+    invalid: "&8» &7Nieznany język: &f{INPUT}&7. Dostępne: &f{CODES}"
+    list-header: "&8» &7Dostępne języki:"
+    list-entry: "  &8- &f{LANGUAGE} &8(&7{CODE}&8)"
+    list-entry-selected: "  &8- &a{LANGUAGE} &8(&7{CODE}&8) &a<- aktywny"

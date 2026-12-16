@@ -148,7 +148,8 @@ public class CheckEngine {
             switch (r.getStatus()) {
                 case OK: {
                     DetectionSettings ds = new DetectionSettings(config.isBlockDatacenter(),
-                            toSet(config.getBlockTypes()), toSet(config.getWhitelistAsn()), config.getBlockRisk());
+                            toSet(config.getBlockTypes()), toSet(config.getWhitelistAsn()), config.getBlockRisk(),
+                            toSet(config.getBlockAsns()));
                     boolean blocked = ds.shouldBlock(r);
                     if (blocked) totalBlocks.incrementAndGet();
                     store.save(ip, CacheEntry.create(blocked, r.getAsn(), r.getCountry(), config.getCacheHours() * 3600000L));

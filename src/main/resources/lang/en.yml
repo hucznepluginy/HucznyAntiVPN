@@ -3,150 +3,134 @@
 # ====================================================================== #
 #
 # Placeholders available in the messages below:
-#   {PREFIX} {PLAYER} {IP} {COUNTRY} {ASN} {LABEL} {LANGUAGE} {CODE} {CODES}
+#   {PLAYER} {IP} {COUNTRY} {ASN} {LABEL} {LANGUAGE} {CODE} {CODES}
 #   {VERSION} {STORAGE} {CACHE_SIZE} {TTL} {TOTAL_CHECKS} {TOTAL_BLOCKS}
 #   {WHITELIST_COUNT} {WEBHOOKS_STATUS} {NOTIFY_STATUS} {DATACENTER_STATUS}
 #   {API_STATUS} {CACHE_HITS} {API_ERRORS} {LAST_API_STATUS} {FAIL_MODE}
-#   {IN_FLIGHT} {STATUS} {COUNT} {ENTRY} {EVENT} {MINUTES} {REMAINING} {RISK}
+#   {IN_FLIGHT} {STATUS} {COUNT} {ENTRY} {INPUT} {EVENT} {MINUTES} {REMAINING} {RISK}
 #
 # Colours use the classic '&' codes.
-# Pick the language in config.yml (language: en) or with /antivpn lang <code>.
+# Pick the language in config.yml (settings.language: en) or with /antivpn lang <code>.
 # ====================================================================== #
 
-# Prefix shown in front of chat messages
-prefix: "&c&lAntiVPN &8» &7"
-
-# Short words reused by the /antivpn status output
-# (the "yes"/"no" keys are quoted on purpose - unquoted YAML reads them as booleans)
-state:
-  enabled: "&aenabled"
-  disabled: "&cdisabled"
-  "yes": "&ayes"
-  "no": "&cno"
-  configured: "&aconfigured"
-  missing: "&c&lMISSING!"
-  fail-open: "&aOPEN"
-  fail-closed: "&cCLOSED"
-
-# Screen shown to a player kicked for VPN / proxy usage
-# Placeholders: {PREFIX}, {IP}, {COUNTRY}, {ASN}
-kick-message: |-
-  &c&lCONNECTION BLOCKED
-  &7We detected an active &cVPN&7, &cProxy &7or &cHosting&7 connection.
-  
-  &8» &7Your IP: &f{IP}
-  &8» &7Location: &f{COUNTRY}
-  &8» &7Provider: &f{ASN}
-  
-  &7If you think this is a mistake, contact the server staff.
-
-# Screen shown when fail-mode is CLOSED and the IP could not be verified
-kick-message-fail-closed: |-
-  {PREFIX}&cWe cannot verify your connection right now.
-  &cPlease try again in a moment.
-
-# Alert sent to staff with the antivpn.notify permission
-# Placeholders: {PREFIX}, {PLAYER}, {IP}, {COUNTRY}, {ASN}
-staff-notify: "{PREFIX}&cPlayer &e{PLAYER} &ctried to join through &4VPN/Proxy&c! &8(&7{COUNTRY}&8, &7{IP}&8)"
-
-no-permission: "{PREFIX}&cYou are not allowed to use this command!"
-reload-success: "{PREFIX}&aConfiguration and language files reloaded successfully!"
-
-commands:
+# Messages Settings
+messages:
+  # Help screen: /antivpn or /antivpn help
   help:
-    header: "&8&m--------&r {PREFIX}&eAvailable commands &8&m--------"
-    reload: " &e/{LABEL} reload &8- &7Reload config and messages"
-    status: " &e/{LABEL} status &8- &7Verification status and statistics"
-    check: " &e/{LABEL} check <ip|player> &8- &7Look an address up in the database"
-    clearcache: " &e/{LABEL} clearcache <ip|all> &8- &7Clear one IP or the whole cache"
-    cache-info: " &e/{LABEL} cache info <ip|player> &8- &7Details of a cached entry"
-    whitelist: " &e/{LABEL} whitelist <add|remove|list|asn> &8- &7Manage the whitelist"
-    webhook: " &e/{LABEL} testwebhook [event] &8- &7Send a test Discord webhook"
-    lang: " &e/{LABEL} lang <code> &8- &7Change the plugin language"
-    footer: "&8&m------------------------------------"
+    - ""
+    - "&7 &8» &e/{LABEL} reload &7- &fReloads the configuration and messages"
+    - "&7 &8» &e/{LABEL} status &7- &fVerification status and statistics"
+    - "&7 &8» &e/{LABEL} check <ip|player> &7- &fLooks an address up in the database"
+    - "&7 &8» &e/{LABEL} cache clear <ip|*> &7- &fClears one address or the whole cache"
+    - "&7 &8» &e/{LABEL} cache info <ip|player> &7- &fDetails of a cached entry"
+    - "&7 &8» &e/{LABEL} whitelist <list|add|remove> [entry] &7- &fManages the whitelist"
+    - "&7 &8» &e/{LABEL} webhook <toggle|test> [allowed|blocked] &7- &fManages the Discord webhooks"
+    - "&7 &8» &e/{LABEL} lang [code] &7- &fChanges the plugin language"
+    - ""
+  usage:
+    unknown-argument: "&8» &7Unknown argument &c{INPUT}&7. Type &c/{LABEL} help &7to see the available commands."
+  permission:
+    cant-use: "&8» &7You don't have permission to use this command."
+  reload:
+    success: "&8» &7Successfully reloaded the &f&lHucznyAntiVPN&r&7 configuration."
+  # Short words reused by /antivpn status and /antivpn webhook toggle
+  # (the "yes"/"no" keys are quoted on purpose - unquoted YAML reads them as booleans)
+  state:
+    enabled: "&aenabled"
+    disabled: "&cdisabled"
+    "yes": "&ayes"
+    "no": "&cno"
+    configured: "&aconfigured"
+    missing: "&c&lMISSING!"
+    fail-open: "&aOPEN"
+    fail-closed: "&cCLOSED"
+  # Screen shown to a player kicked for VPN / proxy usage
+  kick:
+    denied: |-
+      &c&lCONNECTION BLOCKED
+      &7We detected an active &cVPN&7, &cProxy &7or &cHosting&7 connection.
 
+      &8» &7Your IP: &f{IP}
+      &8» &7Location: &f{COUNTRY}
+      &8» &7Provider: &f{ASN}
+
+      &7If you think this is a mistake, contact the server staff.
+    # Screen shown when fail-mode is CLOSED and the IP could not be verified
+    fail-closed: |-
+      &8» &cWe cannot verify your connection right now.
+      &cPlease try again in a moment.
+  # Alert sent to staff with the antivpn.notify permission
+  staff-notify: "&8» &cPlayer &e{PLAYER} &ctried to join through &4VPN/Proxy&c! &8(&7{COUNTRY}&8, &7{IP}&8)"
   status:
-    header: "&8&m--------&r {PREFIX}&ePlugin status &8&m--------"
-    version: " &8» &7Version: &f{VERSION}"
-    language: " &8» &7Language: &f{LANGUAGE}"
-    storage: " &8» &7Storage: &f{STORAGE}"
-    cache: " &8» &7Cached entries: &f{CACHE_SIZE} &8(&7TTL: {TTL}h&8)"
-    checks: " &8» &7Total checks: &f{TOTAL_CHECKS}"
-    blocks: " &8» &7Blocked connections: &c{TOTAL_BLOCKS}"
-    whitelist: " &8» &7Whitelisted entries: &f{WHITELIST_COUNT}"
-    webhooks: " &8» &7Discord webhooks: {WEBHOOKS_STATUS}"
-    notify: " &8» &7Staff alerts: {NOTIFY_STATUS}"
-    datacenter: " &8» &7Datacenter blocking: {DATACENTER_STATUS}"
-    risk: " &8» &7Risk threshold: &f{RISK}"
-    api-key: " &8» &7API key: {API_STATUS}"
-    cache-hits: " &8» &7Cache hits: &f{CACHE_HITS}"
-    api-errors: " &8» &7API errors: {API_ERRORS}"
-    last-api-status: " &8» &7Last API status: &f{LAST_API_STATUS}"
-    fail-mode: " &8» &7Fail mode: {FAIL_MODE}"
-    in-flight: " &8» &7Checks in progress: &f{IN_FLIGHT}"
-    footer: "&8&m------------------------------------"
-
+    version: "&8» &7Version: &f{VERSION}"
+    language: "&8» &7Language: &f{LANGUAGE}"
+    storage: "&8» &7Storage: &f{STORAGE}"
+    cache: "&8» &7Cached entries: &f{CACHE_SIZE} &8(&7TTL: {TTL}h&8)"
+    checks: "&8» &7Total checks: &f{TOTAL_CHECKS}"
+    blocks: "&8» &7Blocked connections: &c{TOTAL_BLOCKS}"
+    whitelist: "&8» &7Whitelisted entries: &f{WHITELIST_COUNT}"
+    webhooks: "&8» &7Discord webhooks: {WEBHOOKS_STATUS}"
+    notify: "&8» &7Staff alerts: {NOTIFY_STATUS}"
+    datacenter: "&8» &7Datacenter blocking: {DATACENTER_STATUS}"
+    risk: "&8» &7Risk threshold: &f{RISK}"
+    api-key: "&8» &7API key: {API_STATUS}"
+    cache-hits: "&8» &7Cache hits: &f{CACHE_HITS}"
+    api-errors: "&8» &7API errors: {API_ERRORS}"
+    last-api-status: "&8» &7Last API status: &f{LAST_API_STATUS}"
+    fail-mode: "&8» &7Fail mode: {FAIL_MODE}"
+    in-flight: "&8» &7Checks in progress: &f{IN_FLIGHT}"
   check:
-    usage: "{PREFIX}&cUsage: &f/{LABEL} check <ip|player>"
-    invalid-ip: "{PREFIX}&cPlease provide a valid IP address or an online player name."
-    checking: "{PREFIX}&7Looking up &f{IP}&7 in the database..."
-    header: "&8&m--------&r {PREFIX}&eVerification result &8&m--------"
-    line-ip: " &8» &7IP address: &f{IP}"
-    line-status: " &8» &7Status: {STATUS}"
+    usage: "&8» &7Correct usage: &c/{LABEL} check <ip|player>"
+    invalid-ip: "&8» &7Provide a valid IP address or an online player name."
+    checking: "&8» &7Looking up &f{IP}&7 in the database..."
+    line-ip: "&8» &7IP address: &f{IP}"
+    line-status: "&8» &7Status: {STATUS}"
     status-vpn: "&c&lVPN / PROXY DETECTED"
     status-clean: "&a&lCLEAN (no VPN detected)"
-    line-country: " &8» &7Country: &f{COUNTRY}"
-    line-asn: " &8» &7Operator / ASN: &f{ASN}"
-    footer: "&8&m------------------------------------"
-
-  clearcache:
-    usage: "{PREFIX}&cUsage: &f/{LABEL} clearcache <ip|all>"
-    cleared-all: "{PREFIX}&aCache cleared &8(&f{COUNT} &aentries removed&8)!"
-    cleared-single: "{PREFIX}&aRemoved &f{IP} &afrom the cache."
-    not-found: "{PREFIX}&cAddress &f{IP} &cis not present in the cache."
-
+    line-country: "&8» &7Country: &f{COUNTRY}"
+    line-asn: "&8» &7Operator / ASN: &f{ASN}"
   cache:
-    usage: "{PREFIX}&cUsage: &f/{LABEL} cache <clear|info> [ip|all]"
-    info-header: "&8&m--------&r {PREFIX}&eCached entry &8&m--------"
-    info-status: " &8» &7Verification: {STATUS}"
-    status-vpn: "&c&lYES (blocked)"
-    status-clean: "&a&lNO (allowed)"
-    info-asn: " &8» &7Operator: &f{ASN}"
-    info-country: " &8» &7Location: &f{COUNTRY}"
-    info-time: " &8» &7Stored: &f{MINUTES} min ago &8(expires in &f{REMAINING} min&8)"
-    info-footer: "&8&m--------------------------------------------"
-
+    usage: "&8» &7Correct usage: &c/{LABEL} cache <clear|info> [ip|*]"
+    clear:
+      all: "&8» &7Cache cleared &8(&f{COUNT} &7entries&8)."
+      single: "&8» &7Removed &f{IP} &7from the cache."
+    not-found: "&8» &7Address &f{IP} &7is not present in the cache."
+    info:
+      status: "&8» &7Verification: {STATUS}"
+      status-vpn: "&c&lYES (blocked)"
+      status-clean: "&a&lNO (allowed)"
+      asn: "&8» &7Operator: &f{ASN}"
+      country: "&8» &7Location: &f{COUNTRY}"
+      time: "&8» &7Stored: &f{MINUTES} min ago &8(expires in &f{REMAINING} min&8)"
   whitelist:
-    usage: "{PREFIX}&cUsage: &f/{LABEL} whitelist <list|add|remove|asn> [entry]"
-    list-header: "{PREFIX}&eWhitelist entries &8(&7{COUNT}&8):"
-    list-empty: " &7The whitelist is empty."
-    list-entry: " &8- &f{ENTRY}"
-    added-ip: "{PREFIX}&aAdded IP &f{ENTRY} &ato the whitelist."
-    added-player: "{PREFIX}&aAdded player &f{ENTRY} &ato the whitelist."
-    invalid: "{PREFIX}&cThat is not an IP address or a player name (3-16 letters, digits or _)!"
-    asn-manual: "{PREFIX}&cASNs cannot be added with a command - put &f{ENTRY} &cin whitelist.yml by hand."
-    already-exists: "{PREFIX}&cEntry &f{ENTRY} &cis already whitelisted!"
-    removed: "{PREFIX}&aRemoved &f{ENTRY} &afrom the whitelist."
-    not-found: "{PREFIX}&cEntry &f{ENTRY} &cis not whitelisted!"
-    asn-usage: "{PREFIX}&cUsage: &f/{LABEL} whitelist asn <list|remove> [asn]"
-    asn-list-header: "{PREFIX}&eAllowed ASNs &8(&7{COUNT}&8):"
-    asn-list-empty: " &7The ASN list is empty."
-    asn-list-entry: " &8- &f{ENTRY}"
-    asn-removed: "{PREFIX}&aRemoved ASN &f{ENTRY} &afrom the whitelist."
-    asn-not-found: "{PREFIX}&cASN &f{ENTRY} &cis not whitelisted!"
-
+    usage: "&8» &7Correct usage: &c/{LABEL} whitelist <list|add|remove> [entry]"
+    list:
+      header: "&8» &7Whitelist &8(&7{COUNT}&8):"
+      empty: "  &7The whitelist is empty."
+      ip: "  &8» &7IP:"
+      player: "  &8» &7Players:"
+      asn: "  &8» &7ASN:"
+      entry: "    &8- &f{ENTRY}"
+    added-ip: "&8» &7Added IP &f{ENTRY} &7to the whitelist."
+    added-player: "&8» &7Added player &f{ENTRY} &7to the whitelist."
+    added-asn: "&8» &7Added ASN &f{ENTRY} &7to the whitelist."
+    already-exists: "&8» &7Entry &f{ENTRY} &7is already whitelisted."
+    invalid: "&8» &7That is not an IP address, a player name &8(3-16 letters, digits or _&8) or an ASN &8(e.g. &7AS12345&8)."
+    removed: "&8» &7Removed &f{ENTRY} &7from the whitelist."
+    not-found: "&8» &7Entry &f{ENTRY} &7is not whitelisted."
   webhook:
-    disabled: "{PREFIX}&cDiscord webhooks are disabled in webhooks.yml!"
-    sending: "{PREFIX}&7Sending a test Discord notification (&e{EVENT}&7)..."
-    success: "{PREFIX}&aDiscord notification (&e{EVENT}&a) sent successfully!"
-    failed: "{PREFIX}&cSending the Discord notification failed! Check the URL in webhooks.yml."
-
+    usage: "&8» &7Correct usage: &c/{LABEL} webhook <toggle|test> [allowed|blocked]"
+    disabled: "&8» &7Discord webhooks are disabled in &fwebhooks.yml&7."
+    toggled: "&8» &7Discord webhooks: {STATUS}"
+    save-failed: "&8» &7Could not save the changes to &fwebhooks.yml&7."
+    sending: "&8» &7Sending a test Discord notification &8(&e{EVENT}&8)..."
+    success: "&8» &7Discord notification &8(&e{EVENT}&8) sent successfully."
+    failed: "&8» &7Sending the Discord notification failed. Check the URL in &fwebhooks.yml&7."
   lang:
-    usage: " &e/{LABEL} lang <code> &8- &7Change the plugin language"
-    current: "{PREFIX}&7Current language: &f{LANGUAGE} &8(&7{CODE}&8)"
-    changed: "{PREFIX}&aLanguage changed to &f{LANGUAGE} &8(&7{CODE}&8)&a."
-    invalid: "{PREFIX}&cUnknown language: &f{INPUT}&c. Available: &f{CODES}"
-    list-header: "&8&m--------&r {PREFIX}&eAvailable languages &8&m--------"
-    list-entry: " &8- &f{LANGUAGE} &8(&7{CODE}&8)"
-    list-entry-selected: " &8- &a{LANGUAGE} &8(&7{CODE}&8) &a<- selected"
-    list-footer: "&8&m----------------------------------------"
+    usage: "&8» &7Correct usage: &c/{LABEL} lang <code>"
+    current: "&8» &7Current language: &f{LANGUAGE} &8(&7{CODE}&8)"
+    changed: "&8» &7Language changed to &f{LANGUAGE} &8(&7{CODE}&8)."
+    invalid: "&8» &7Unknown language: &f{INPUT}&7. Available: &f{CODES}"
+    list-header: "&8» &7Available languages:"
+    list-entry: "  &8- &f{LANGUAGE} &8(&7{CODE}&8)"
+    list-entry-selected: "  &8- &a{LANGUAGE} &8(&7{CODE}&8) &a<- selected"

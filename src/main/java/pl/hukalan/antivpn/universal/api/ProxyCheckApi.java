@@ -20,11 +20,11 @@ public final class ProxyCheckApi {
     }
 
     public static ApiResult query(String ip, String apiKey, int timeoutSeconds, String userAgent) {
-        StringBuilder url = new StringBuilder("https://proxycheck.io/v2/")
-                .append(URLEncoder.encode(ip, StandardCharsets.UTF_8))
-                .append("?vpn=1&asn=1&risk=1");
+        // v3 returns the network / location / detections sections and needs no query flags.
+        StringBuilder url = new StringBuilder("https://proxycheck.io/v3/")
+                .append(URLEncoder.encode(ip, StandardCharsets.UTF_8));
         if (apiKey != null && !apiKey.isBlank()) {
-            url.append("&key=").append(URLEncoder.encode(apiKey, StandardCharsets.UTF_8));
+            url.append("?key=").append(URLEncoder.encode(apiKey, StandardCharsets.UTF_8));
         }
 
         HttpURLConnection conn = null;
@@ -78,31 +78,118 @@ public final class ProxyCheckApi {
                 break;
             default:
                 // Unknown status: never trust as a clean IP.
-                return new ApiResult(ApiResult.Status.ERROR, false, "?", "?", "", "unknown status '" + status + "'", -1);
+                return new ApiResult(ApiResult.Status.ERROR, false, false, "?", "?", "",
+                        "", "", "", "unknown status '" + status + "'", -1);
         }
 
         if (st != ApiResult.Status.OK) {
-            return new ApiResult(st, false, "?", "?", "", message, -1);
+            return new ApiResult(st, false, false, "?", "?", "", "", "", "", message, -1);
         }
 
-        if (!root.has(ip)) {
-            return new ApiResult(ApiResult.Status.ERROR, false, "?", "?", "", "no data for requested ip", -1);
+        if (!root.has(ip) || !root.get(ip).isJsonObject()) {
+            return new ApiResult(ApiResult.Status.ERROR, false, false, "?", "?", "",
+                    "", "", "", "no data for requested ip", -1);
         }
         JsonObject data = root.getAsJsonObject(ip);
 
-        boolean vpn = readBoolean(data, "proxy");
-        String asn = data.has("asn") ? data.get("asn").getAsString() : "?";
-        String country = data.has("country") ? data.get("country").getAsString() : "?";
-        String type = data.has("type") ? data.get("type").getAsString() : "";
-        int risk = data.has("risk") && data.get("risk").isJsonPrimitive() ? data.get("risk").getAsInt() : -1;
+        // v3 nests the data in network / location / detections, while v2 keeps
+        // the same fields flat on the IP object - both layouts are accepted.
+        JsonObject network = readObject(data, "network");
+        JsonObject location = readObject(data, "location");
+        JsonObject detections = readObject(data, "detections");
 
-        return new ApiResult(ApiResult.Status.OK, vpn, asn, country, type, message, risk);
+        boolean vpn = readBoolean(detections, "proxy")
+                || readBoolean(detections, "vpn")
+                || readBoolean(detections, "tor")
+                || readBoolean(detections, "anonymous")
+                || readBoolean(data, "proxy");
+        boolean hosting = readBoolean(detections, "hosting");
+
+        String type = firstNonBlank(readString(network, "type"), readString(data, "type"));
+        if (type == null) {
+            type = "";
+        }
+        // Flat responses can flag the network type itself as VPN / proxy / Tor.
+        if (isAnonymizerType(type)) {
+            vpn = true;
+        }
+
+        String asn = firstNonBlank(readString(network, "asn"), readString(data, "asn"));
+        String country = firstNonBlank(
+                readString(location, "country_name"),
+                readString(location, "country_code"),
+                readString(data, "country"),
+                readString(data, "isocode"));
+        String provider = firstNonBlank(readString(network, "provider"), readString(data, "provider"));
+        String organisation = firstNonBlank(readString(network, "organisation"), readString(data, "organisation"));
+        String hostname = firstNonBlank(readString(network, "hostname"), readString(data, "hostname"));
+
+        int risk = readInt(detections, "risk");
+        if (risk < 0) {
+            risk = readInt(data, "risk");
+        }
+
+        return new ApiResult(ApiResult.Status.OK, vpn, hosting,
+                asn != null ? asn : "?",
+                country != null ? country : "?",
+                type,
+                provider != null ? provider : "",
+                organisation != null ? organisation : "",
+                hostname != null ? hostname : "",
+                message,
+                risk);
+    }
+
+    private static boolean isAnonymizerType(String type) {
+        return type.equalsIgnoreCase("vpn")
+                || type.equalsIgnoreCase("proxy")
+                || type.equalsIgnoreCase("tor");
+    }
+
+    private static JsonObject readObject(JsonObject obj, String key) {
+        if (obj == null || !obj.has(key)) return null;
+        JsonElement el = obj.get(key);
+        return el != null && el.isJsonObject() ? el.getAsJsonObject() : null;
+    }
+
+    private static String readString(JsonObject obj, String key) {
+        if (obj == null || !obj.has(key)) return null;
+        JsonElement el = obj.get(key);
+        if (el == null || !el.isJsonPrimitive()) return null;
+        return el.getAsString();
+    }
+
+    private static String firstNonBlank(String... values) {
+        for (String value : values) {
+            if (value != null && !value.isBlank()) {
+                return value;
+            }
+        }
+        return null;
+    }
+
+    private static int readInt(JsonObject obj, String key) {
+        if (obj == null || !obj.has(key)) return -1;
+        JsonElement el = obj.get(key);
+        if (el == null || !el.isJsonPrimitive()) return -1;
+        JsonPrimitive p = el.getAsJsonPrimitive();
+        if (p.isNumber()) {
+            return p.getAsInt();
+        }
+        if (p.isString()) {
+            try {
+                return Integer.parseInt(p.getAsString().trim());
+            } catch (NumberFormatException ignored) {
+                return -1;
+            }
+        }
+        return -1;
     }
 
     private static boolean readBoolean(JsonObject obj, String key) {
-        if (!obj.has(key)) return false;
+        if (obj == null || !obj.has(key)) return false;
         JsonElement el = obj.get(key);
-        if (el.isJsonPrimitive()) {
+        if (el != null && el.isJsonPrimitive()) {
             JsonPrimitive p = el.getAsJsonPrimitive();
             if (p.isBoolean()) return p.getAsBoolean();
             if (p.isNumber()) return p.getAsInt() == 1;

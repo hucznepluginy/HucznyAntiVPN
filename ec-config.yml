@@ -1,0 +1,96 @@
+# Commands Settings
+commands:
+  bypass: "-odblokuj"
+  help: "pomoc"
+  migration: "migracja"
+  reload: "przeladuj"
+  search: "szukaj"
+  clear: "wyczysc"
+  search-strict: "-dokladne"
+  search-shulker: "-czytajshulkery"
+# Messages Settings
+messages:
+  help:
+    - ""
+    - "&7 &8» &e/aec &7pomoc &8- &fWyświetla tą wiadomość"
+    - "&7 &8» &e/aec &7migracja [stary format] [nowy format] &8- &fProsta migracja danych z różnymi bazami danych &8(H2, SQLite, MySQL)"
+    - "&7 &8» &e/aec &7szukaj [item] [-dokladne] [-czytajshulkery] &8- &fPrzeszukuje enderchesty wszystkich graczy"
+    - "&7 &8» &e/aec &7przeladuj &8- &fPrzeładowuje konfiguracje &8(każde zmiany dot. baz danych wymagają restartu!)"
+    - "&7 &8» &e/aec &7wyczysc [gracz | *] &8- &fCzysci enderchest wybranego gracza (lub wszystkich *)"
+    - ""
+  usage:
+    unknow-player: "&8» &7Ten gracz nie został znaleziony w bazie danych!"
+    unknow-argument: "&8» &7Nieznany argument. Wpisz &c/aec pomoc &7aby wyświetlić dostępne komendy."
+  protect:
+    cooldown: "&8» &7Poczekaj chwilę, zanim ponownie otworzysz tego enderchesta!"
+    disable-commands: "&8» &7Nie możesz używać komend mając otwartego enderchest."
+    disable-chat: "&8» &7Nie możesz pisać na czacie mając otwartego enderchest."
+    disable-walking: "&8» &7Nie możesz chodzić mając otwartego enderchest."
+    disable-creative: "&8» &7Nie możesz otwierać enderchest w trybie kreatywnym."
+  database-not-loaded: "&8» &7Konfiguracja baza danych jest błędna, lub nie można połączyć się z wybranym serwerem."
+  blacklist: "&8» &7Nie możesz schować tego przedmiotu do enderchest."
+  reload: "&8» &7Pomyślnie przeładowano konfigurację pluginu &f&lHucznyEnderchest&r&7."
+  reload-warnings: "&8» &eKonfiguracja przeładowana, ale znaleziono &c%warnings% &eostrzeżeń - sprawdź konsolę."
+  update:
+    - ""
+    - "&8» &7Dostępna jest &anowa aktualizacja &7dla &eHucznyEnderChest&7!"
+    - "&8» &7Jeśli chcesz zostać na tej wersji, &cwyłącz &7to powiadomienie w &fconfig.yml&7,"
+    - "&8» &7W przeciwnym razie zainstaluj nową wersję &8(&a{new}&8) &7z [&aModrinth](https://modrinth.com/plugin/hucznyenderchest/version/{new}) &7lub [&fGitHub](https://github.com/hxnrys/HucznyEnderChest/releases/tag/{new}) &7zamiast używać starej! &8(&c{old}&8)"
+    - ""
+  migration:
+    success: "&8» &7Migracja plików z formatu &c%previous% &7na &a%new% &7przebiegłą pomyślnie!"
+    failed: "&8» &7Podczas migracji coś poszło nie tak.. sprawdź konsolę po więcej informacji!"
+    usage: "&8» &7Poprawne użycie: &c/aec migracja [stary format] [nowy format]"
+    nothing-to-migrate: "&8» &7Nie ma czego migrować: źródło &c%previous% &7jest puste, więc &a%new% &7zostało bez zmian."
+    known-errors:
+      same_databases: "&8» &7Podano dwa te same typy baz danych!"
+      unknow: "&8» &7Podany rodzaj bazy danych &f{arg} &7nie został znaleziony!"
+      type-only-from: "&8» &7Ten typ bazy danych może jedynie zostać użyty jako &fźródło &7danych, nie jako &fdocelowy typ&7."
+  clear:
+    success: "&8» &7Pomyślnie wyczyszczono wszystkie enderchesty gracza &f{player}&7. &8(na aktualnej bazie danych)"
+    success-all: "&8» &7Pomyślnie wyczyszczono wszystkie enderchesty &fwszystkich graczy&7. &8(na aktualnej bazie danych)"
+    failed: ""
+    only-console: "&8» &7Dla bezpieczeństwa, tylko konsola może użyć &c/aec wyczysc *"
+    usage: "&8» &7Poprawne użycie: &c/aec wyczysc [gracz | *]"
+  permission:
+    cant-see-others: "&8» &7Nie możesz modyfikować cudzych enderchestów."
+    cant-modify-others: "&8» &7Nie możesz modyfikować cudzych enderchestów."
+    cant-see-exempt: "&8» &7Nie możesz otwierać enderchest tego gracza."
+    cant-modify-exempt: "&8» &7Nie możesz modyfikować enderchest tego gracza."
+    cant-open: "&8» &7Nie posiadasz dostępu do tego enderchest."
+    cant-use-fast-command: "&8» &7Nie posiadasz odpowiednich uprawnień do komendy &f/enderchest&7."
+    cant-use-commands: "&8» &7Nie posiadasz odpowiednich uprawnień do użycia tej komendy."
+    cant-use-unlock: "&8» &7Nie posiadasz odpowiednich uprawnień do używania tej funkcji."
+  search:
+    player:
+      sign:
+        - ""
+        - "^^^^^^^^"
+        - "Wprowadź frazę"
+        - "Do wyszukania"
+      not-found: "&8» &7Żadne itemy nie zostały znalezione."
+      success:
+        title: "&7\n&8----[ &6&lWYNIKI WYSZUKIWANIA:&r &8]----\n&7"
+        # %item_name%, %item_id%
+        # %enderchest_id%, %enderchest_name%
+        # %lot%
+        results: "&8» &e%item_name% &8| &eEnderchest: &f%enderchest_id% &eSlot&8: &f%slot% &7"
+        footer: "&7"
+    admin:
+      usage: "&8» &7Trzymaj przedmiot w łapce lub podaj frazę do wyszukania: &c/aec szukaj [item]"
+      not-found: "&8» &7Żadne itemy z taką nazwą nie zostały znalezione."
+      progress:
+        bossbar:
+          color: "YELLOW"
+          type: "PROGRESS"
+          value: "%progress_percentage%"
+          text: "&7Wyszukiwanie graczy... &f%time_elapsed% &8| &e%progress_searched%&7/%progress_total% &e%progress_percentage%&7%"
+      success:
+        title: "&7\n&8----[ &6&lWYNIKI WYSZUKIWANIA:&r &8]----\n&7"
+        # %item_name%, %item_id%
+        # %enderchest_id%, %enderchest_name%
+        # %lot%
+        per-player:
+          pattern: "&8* &6%player%:\n%results%"
+          results: "&8» &e%item_name% &8| &eEnderchest: &f%enderchest_id% &eSlot&8: &f%slot% &7\n"
+        footer: "&7"

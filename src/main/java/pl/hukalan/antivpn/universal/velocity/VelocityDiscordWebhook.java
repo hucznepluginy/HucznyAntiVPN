@@ -25,8 +25,18 @@ public class VelocityDiscordWebhook {
     private static final DateTimeFormatter DATE_FORMATTER = DateTimeFormatter.ofPattern("yyyy-MM-dd");
     private static final DateTimeFormatter TIME_FORMATTER = DateTimeFormatter.ofPattern("HH:mm:ss");
 
-    @SuppressWarnings("unchecked")
     public static CompletableFuture<Boolean> send(String event, String player, String ip, String asn, String country) {
+        return send(event, player, ip, asn, country, false);
+    }
+
+    /**
+     * @param ignoreEventEnabled {@code true} for the manual {@code /antivpn webhook test}
+     *                           command, so an event that is switched off in
+     *                           {@code webhooks.yml} can still be sent as a test
+     */
+    @SuppressWarnings("unchecked")
+    public static CompletableFuture<Boolean> send(String event, String player, String ip, String asn, String country,
+                                                  boolean ignoreEventEnabled) {
         CompletableFuture<Boolean> future = new CompletableFuture<>();
 
         VelocityHucznyAntiVPN plugin = VelocityHucznyAntiVPN.get();
@@ -54,7 +64,7 @@ public class VelocityDiscordWebhook {
         }
 
         Map<String, Object> eventData = (Map<String, Object>) events.get(event);
-        if (eventData == null || !Boolean.TRUE.equals(eventData.get("enabled"))) {
+        if (eventData == null || (!ignoreEventEnabled && !Boolean.TRUE.equals(eventData.get("enabled")))) {
             future.complete(false);
             return future;
         }

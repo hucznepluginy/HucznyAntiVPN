@@ -5,26 +5,25 @@ public enum WhitelistAddResult {
 
     ADDED_IP,
     ADDED_PLAYER,
+    ADDED_ASN,
     ALREADY_EXISTS,
-    /** The input could not be recognised as an IP address or a player name. */
-    INVALID,
-    /** ASNs are only accepted with the {@code asn:} prefix inside {@code whitelist.yml}. */
-    ASN_MANUAL;
+    /** The input could not be recognised as an IP address, a player name or an ASN. */
+    INVALID;
 
     /** Language key of the message answering this result. */
     public String messageKey() {
         switch (this) {
             case ADDED_IP:
-                return "commands.whitelist.added-ip";
+                return "messages.whitelist.added-ip";
             case ADDED_PLAYER:
-                return "commands.whitelist.added-player";
+                return "messages.whitelist.added-player";
+            case ADDED_ASN:
+                return "messages.whitelist.added-asn";
             case ALREADY_EXISTS:
-                return "commands.whitelist.already-exists";
-            case ASN_MANUAL:
-                return "commands.whitelist.asn-manual";
+                return "messages.whitelist.already-exists";
             case INVALID:
             default:
-                return "commands.whitelist.invalid";
+                return "messages.whitelist.invalid";
         }
     }
 }

@@ -88,18 +88,28 @@ public final class WhitelistEntry {
     }
 
     /**
-     * Parses player input of {@code /antivpn whitelist add}. The prefix is optional
-     * ({@code ip:}, {@code player:} or nothing at all); ASNs are never accepted here
-     * because they are edited in the file by hand.
+     * Parses player input of {@code /antivpn whitelist add/remove}. The prefix is
+     * optional ({@code ip:}, {@code player:}, {@code asn:} or nothing at all) and so
+     * is the {@code AS} part of an ASN: {@code AS5617}, {@code as5617},
+     * {@code asn:5617} and {@code asn:AS5617} all mean the same network operator.
      *
-     * @return the entry, or {@code null} when the input is invalid or is an ASN
+     * <p>Digits alone ({@code 12345}) stay a player name - an ASN has to be given
+     * either with the {@code asn:} prefix or with the {@code AS} prefix.</p>
+     *
+     * @return the entry, or {@code null} when the input is invalid
      */
     public static WhitelistEntry parseCommandInput(String raw) {
-        if (raw == null || looksLikeAsn(raw)) {
+        if (raw == null) {
             return null;
         }
-        WhitelistEntry entry = fromFile(raw);
-        return entry == null || entry.isAsn() ? null : entry;
+        String text = raw.trim();
+        if (text.isEmpty()) {
+            return null;
+        }
+        if (looksLikeAsn(text)) {
+            return asn(text);
+        }
+        return fromFile(text);
     }
 
     /** {@code false} for entries written by old versions (no {@code ip:}/{@code player:}/{@code asn:} prefix). */
@@ -124,7 +134,7 @@ public final class WhitelistEntry {
         return startsWithIgnoreCase(text, ASN_PREFIX) || ASN_NAME.matcher(text).matches();
     }
 
-    /** Bare values ({@code type:} stripped) of all IP and player entries. */
+    /** Bare values ({@code type:} stripped) of every entry: IPs, player names and ASNs. */
     public static List<String> values(List<String> rawEntries) {
         List<String> values = new ArrayList<>();
         if (rawEntries == null) {
@@ -132,7 +142,7 @@ public final class WhitelistEntry {
         }
         for (String raw : rawEntries) {
             WhitelistEntry entry = fromFile(raw);
-            if (entry != null && !entry.isAsn()) {
+            if (entry != null) {
                 values.add(entry.getValue());
             }
         }
@@ -150,7 +160,11 @@ public final class WhitelistEntry {
     }
 
     private static WhitelistEntry asn(String rawValue) {
-        String value = rawValue.trim().toUpperCase(Locale.ROOT);
+        String value = rawValue.trim();
+        if (startsWithIgnoreCase(value, ASN_PREFIX)) {
+            value = value.substring(ASN_PREFIX.length()).trim();
+        }
+        value = value.toUpperCase(Locale.ROOT);
         if (value.matches("\\d+")) {
             value = "AS" + value;
         }

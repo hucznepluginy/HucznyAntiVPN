@@ -29,6 +29,12 @@ public interface RuntimeConfig {
      */
     int getBlockRisk();
 
+    /**
+     * ASNs that are always blocked, even when ProxyCheck reports the address as clean.
+     * The "AS" prefix is optional and matching is case-insensitive.
+     */
+    List<String> getBlockAsns();
+
     List<String> getWhitelistAsn();
 
     /** Raw whitelist entries as stored in {@code whitelist.yml} (with their type prefix). */

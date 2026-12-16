@@ -3,6 +3,7 @@ package pl.hukalan.antivpn.universal.paper;
 import java.io.File;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Collections;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
@@ -45,8 +46,9 @@ public class PaperConfigManager implements RuntimeConfig {
     private boolean failClosed = false;
     private long backoffSeconds = 60;
     private long unknownCacheMinutes = 0;
-    private List<String> blockTypes = Arrays.asList("Hosting", "Datacenter", "VPS", "Business");
+    private List<String> blockTypes = Arrays.asList("Hosting", "Datacenter", "VPS");
     private int blockRisk = 0;
+    private List<String> blockAsns = new ArrayList<>();
 
     public PaperConfigManager(HucznyAntiVPN plugin) {
         this.plugin = plugin;
@@ -109,12 +111,31 @@ public class PaperConfigManager implements RuntimeConfig {
         if (!types.isEmpty()) {
             this.blockTypes = new ArrayList<>(types);
         }
+        if (containsIgnoreCase(this.blockTypes, "Business")) {
+            log.warning("detection.block-types contains \"Business\": ProxyCheck reports most home "
+                    + "fibre/cable ISPs as Business, so this blocks regular players. Remove it or use "
+                    + "detection.block-asns for one specific provider.");
+        }
+
+        List<String> asns = config.getStringList("detection.block-asns");
+        if (!asns.isEmpty()) {
+            this.blockAsns = new ArrayList<>(asns);
+        }
 
         Object riskObj = config.get("detection.block-risk");
         this.blockRisk = riskObj instanceof Number
                 ? Math.max(0, Math.min(100, ((Number) riskObj).intValue())) : 0;
 
         log.info("Paper configuration loaded (language: " + getLanguage() + ").");
+    }
+
+    private static boolean containsIgnoreCase(List<String> values, String needle) {
+        for (String value : values) {
+            if (value != null && value.trim().equalsIgnoreCase(needle)) {
+                return true;
+            }
+        }
+        return false;
     }
 
     private boolean isApiKeyMissing(String key) {
@@ -190,14 +211,12 @@ public class PaperConfigManager implements RuntimeConfig {
     }
 
     /**
-     * Adds an address or a player name. The type is detected from the value
-     * itself, so {@code 1.2.3.4} is stored as {@code ip:1.2.3.4} and
-     * {@code Notch} as {@code player:Notch}. ASNs are only accepted in the file.
+     * Adds an address, a player name or an ASN. The type is detected from the
+     * value itself, so {@code 1.2.3.4} is stored as {@code ip:1.2.3.4},
+     * {@code Notch} as {@code player:Notch} and {@code AS5617}/{@code as5617}/
+     * {@code asn:5617} as {@code asn:AS5617}.
      */
     public synchronized WhitelistAddResult addToWhitelist(String input) {
-        if (WhitelistEntry.looksLikeAsn(input)) {
-            return WhitelistAddResult.ASN_MANUAL;
-        }
         WhitelistEntry entry = WhitelistEntry.parseCommandInput(input);
         if (entry == null) {
             return WhitelistAddResult.INVALID;
@@ -214,12 +233,22 @@ public class PaperConfigManager implements RuntimeConfig {
             plugin.getVpnService().removeCache(entry.getValue());
         }
         saveWhitelist();
-        return entry.getType() == WhitelistEntry.Type.IP
-                ? WhitelistAddResult.ADDED_IP
-                : WhitelistAddResult.ADDED_PLAYER;
+        switch (entry.getType()) {
+            case IP:
+                return WhitelistAddResult.ADDED_IP;
+            case ASN:
+                return WhitelistAddResult.ADDED_ASN;
+            case PLAYER:
+            default:
+                return WhitelistAddResult.ADDED_PLAYER;
+        }
     }
 
-    /** Removes an address or a player name; both {@code 1.2.3.4} and {@code ip:1.2.3.4} work. */
+    /**
+     * Removes any whitelist entry: an address, a player name or an ASN. Both the
+     * bare value and the prefixed one work ({@code 1.2.3.4}/{@code ip:1.2.3.4},
+     * {@code AS5617}/{@code as5617}/{@code asn:AS5617}).
+     */
     public synchronized boolean removeFromWhitelist(String input) {
         if (input == null) {
             return false;
@@ -237,6 +266,13 @@ public class PaperConfigManager implements RuntimeConfig {
                 WhitelistEntry.PLAYER_PREFIX.length())) {
             filter = WhitelistEntry.Type.PLAYER;
             value = text.substring(WhitelistEntry.PLAYER_PREFIX.length()).trim();
+        } else if (text.regionMatches(true, 0, WhitelistEntry.ASN_PREFIX, 0,
+                WhitelistEntry.ASN_PREFIX.length())) {
+            filter = WhitelistEntry.Type.ASN;
+            value = text.substring(WhitelistEntry.ASN_PREFIX.length()).trim();
+        }
+        if (filter == WhitelistEntry.Type.ASN) {
+            value = normalizeAsn(value);
         }
 
         List<String> removed = new ArrayList<>();
@@ -247,9 +283,6 @@ public class PaperConfigManager implements RuntimeConfig {
                     removed.add(raw);
                 }
                 continue;
-            }
-            if (entry.getType() == WhitelistEntry.Type.ASN) {
-                continue; // ASNs are removed with /antivpn whitelist asn remove
             }
             if (filter != null && entry.getType() != filter) {
                 continue;
@@ -262,40 +295,23 @@ public class PaperConfigManager implements RuntimeConfig {
             return false;
         }
         whitelist.removeAll(removed);
-        if (filter != WhitelistEntry.Type.PLAYER && plugin.getVpnService() != null) {
+        if (filter != WhitelistEntry.Type.PLAYER && filter != WhitelistEntry.Type.ASN
+                && plugin.getVpnService() != null) {
             plugin.getVpnService().removeCache(value);
         }
         saveWhitelist();
         return true;
     }
 
-    /** Removes an ASN entry ({@code AS5617}, {@code as5617} and {@code asn:AS5617} all work). */
-    public synchronized boolean removeFromWhitelistAsn(String asn) {
-        if (asn == null) {
-            return false;
+    /** {@code 5617} / {@code as5617} -> {@code AS5617}, so every spelling removes the same ASN. */
+    private static String normalizeAsn(String value) {
+        String asn = value.trim().toUpperCase(Locale.ROOT);
+        if (asn.matches("\\d+")) {
+            asn = "AS" + asn;
+        } else if (!asn.startsWith("AS")) {
+            asn = "AS" + asn;
         }
-        String value = asn.trim();
-        if (value.regionMatches(true, 0, WhitelistEntry.ASN_PREFIX, 0, WhitelistEntry.ASN_PREFIX.length())) {
-            value = value.substring(WhitelistEntry.ASN_PREFIX.length()).trim();
-        }
-        final String target = value.toUpperCase(Locale.ROOT);
-        if (target.isEmpty()) {
-            return false;
-        }
-        List<String> removed = new ArrayList<>();
-        for (String raw : whitelist) {
-            WhitelistEntry entry = WhitelistEntry.fromFile(raw);
-            if (entry != null && entry.getType() == WhitelistEntry.Type.ASN
-                    && entry.getValue().equals(target)) {
-                removed.add(raw);
-            }
-        }
-        if (removed.isEmpty()) {
-            return false;
-        }
-        whitelist.removeAll(removed);
-        saveWhitelist();
-        return true;
+        return asn;
     }
 
     /**
@@ -317,6 +333,37 @@ public class PaperConfigManager implements RuntimeConfig {
         return value != null ? value : def;
     }
 
+    /**
+     * Raw text lines of a language entry that is written as a YAML list (for
+     * example the {@code messages.help} screen): the selected language first,
+     * then the default (English) file, then an empty list. A plain string entry
+     * is returned as a one-element list.
+     */
+    public List<String> getRawMessageList(String path) {
+        List<String> value = readMessageList(plugin.getLanguageConfig(), path);
+        if (value != null) {
+            return value;
+        }
+        value = readMessageList(plugin.getFallbackLanguageConfig(), path);
+        return value != null ? value : Collections.emptyList();
+    }
+
+    private static List<String> readMessageList(FileConfiguration config, String path) {
+        if (config == null) {
+            return null;
+        }
+        if (config.isList(path)) {
+            return new ArrayList<>(config.getStringList(path));
+        }
+        String single = config.getString(path);
+        if (single == null) {
+            return null;
+        }
+        List<String> list = new ArrayList<>();
+        list.add(single);
+        return list;
+    }
+
     /** Language entry with {@code {PREFIX}} replaced and colors translated. */
     public String getMessage(String path) {
         return formatMessage(path);
@@ -328,6 +375,23 @@ public class PaperConfigManager implements RuntimeConfig {
         if (raw == null) {
             return colorize("&c[missing language key: " + path + "]");
         }
+        return colorize(applyPlaceholders(raw, searchAndReplace));
+    }
+
+    /** Every line of a list language entry with placeholders replaced and colors translated. */
+    public List<String> formatMessageList(String path, String... searchAndReplace) {
+        List<String> raw = getRawMessageList(path);
+        if (raw.isEmpty()) {
+            return Collections.singletonList(colorize("&c[missing language key: " + path + "]"));
+        }
+        List<String> result = new ArrayList<>(raw.size());
+        for (String line : raw) {
+            result.add(colorize(applyPlaceholders(line, searchAndReplace)));
+        }
+        return result;
+    }
+
+    private String applyPlaceholders(String raw, String... searchAndReplace) {
         String msg = raw.replace("{PREFIX}", prefix);
         for (int i = 0; i < searchAndReplace.length - 1; i += 2) {
             String key = searchAndReplace[i];
@@ -336,23 +400,23 @@ public class PaperConfigManager implements RuntimeConfig {
                 msg = msg.replace(key, val);
             }
         }
-        return colorize(msg);
+        return msg;
     }
 
     public String formatKickMessage(String ip, String country, String asn) {
-        return formatMessage("kick-message",
+        return formatMessage("messages.kick.denied",
                 "{IP}", ip != null ? ip : "Unknown",
                 "{COUNTRY}", country != null ? country : "Unknown",
                 "{ASN}", asn != null ? asn : "Unknown");
     }
 
     public String formatKickMessageUnverified(String ip) {
-        return formatMessage("kick-message-fail-closed",
+        return formatMessage("messages.kick.fail-closed",
                 "{IP}", ip != null ? ip : "Unknown");
     }
 
     public String formatStaffNotifyMessage(String player, String ip, String country, String asn) {
-        return formatMessage("staff-notify",
+        return formatMessage("messages.staff-notify",
                 "{PLAYER}", player != null ? player : "Unknown",
                 "{IP}", ip != null ? ip : "Unknown",
                 "{COUNTRY}", country != null ? country : "Unknown",
@@ -396,4 +460,5 @@ public class PaperConfigManager implements RuntimeConfig {
     public long getUnknownCacheMinutes() { return unknownCacheMinutes; }
     public List<String> getBlockTypes() { return blockTypes; }
     public int getBlockRisk() { return blockRisk; }
+    public List<String> getBlockAsns() { return blockAsns; }
 }
