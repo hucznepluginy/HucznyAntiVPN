@@ -18,6 +18,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.concurrent.CompletableFuture;
 import pl.hukalan.antivpn.universal.VelocityHucznyAntiVPN;
+import pl.hukalan.antivpn.universal.platform.WebhookFooter;
 
 public class VelocityDiscordWebhook {
 
@@ -209,7 +210,9 @@ public class VelocityDiscordWebhook {
                 }
             }
 
-            Object footerObj = embedMap != null ? embedMap.get("footer") : eventData.get("footer");
+            Object footerObj = embedMap != null && embedMap.containsKey("footer")
+                    ? embedMap.get("footer")
+                    : eventData.get("footer");
             String footerIcon = null;
             if (embedMap != null) {
                 footerIcon = getString(embedMap, "footer-icon", getString(embedMap, "footer_icon", getString(embedMap, "footer-icon-url", getString(embedMap, "footer_icon_url", null))));
@@ -221,40 +224,23 @@ public class VelocityDiscordWebhook {
                 footerIcon = getString(cfg, "footer-icon", getString(cfg, "footer_icon", getString(cfg, "footer-icon-url", null)));
             }
 
-            if (footerObj instanceof String) {
-                String footerStr = ((String) footerObj).trim();
-                if (!footerStr.isEmpty()) {
-                    JsonObject footer = new JsonObject();
-                    footer.addProperty("text", applyPlaceholders(footerStr, placeholders));
-                    if (footerIcon != null && !footerIcon.trim().isEmpty() && !footerIcon.equalsIgnoreCase("none") && !footerIcon.equalsIgnoreCase("false")) {
-                        footer.addProperty("icon_url", applyPlaceholders(footerIcon.trim(), placeholders));
-                    }
-                    embed.add("footer", footer);
-                    hasEmbedData = true;
+            // Discord renders the timestamp inside the footer row, so it is only
+            // sent together with an enabled footer (see WebhookFooter).
+            boolean defaultTimestamp = WebhookFooter.readFlag(
+                    embedMap != null && embedMap.containsKey("timestamp")
+                            ? embedMap.get("timestamp")
+                            : eventData.get("timestamp"),
+                    true);
+            WebhookFooter footer = WebhookFooter.parse(footerSection(footerObj, "HucznyAntiVPN (Velocity)"),
+                    footerIcon, defaultTimestamp);
+
+            if (footer.hasText()) {
+                JsonObject footerJson = new JsonObject();
+                footerJson.addProperty("text", applyPlaceholders(footer.text(), placeholders));
+                if (footer.hasIcon()) {
+                    footerJson.addProperty("icon_url", applyPlaceholders(footer.icon(), placeholders));
                 }
-            } else if (footerObj instanceof Map) {
-                Map<String, Object> footerMap = (Map<String, Object>) footerObj;
-                String text = getString(footerMap, "text", getString(footerMap, "message", null));
-                if (!Boolean.FALSE.equals(footerMap.get("enabled")) && text != null) {
-                    JsonObject footer = new JsonObject();
-                    footer.addProperty("text", applyPlaceholders(text, placeholders));
-                    String icon = getString(footerMap, "icon-url",
-                            getString(footerMap, "icon_url",
-                            getString(footerMap, "icon",
-                            getString(footerMap, "footer-icon", footerIcon))));
-                    if (icon != null && !icon.trim().isEmpty() && !icon.equalsIgnoreCase("none") && !icon.equalsIgnoreCase("false")) {
-                        footer.addProperty("icon_url", applyPlaceholders(icon.trim(), placeholders));
-                    }
-                    embed.add("footer", footer);
-                    hasEmbedData = true;
-                }
-            } else if (footerObj == null) {
-                JsonObject footer = new JsonObject();
-                footer.addProperty("text", "HucznyAntiVPN (Velocity)");
-                if (footerIcon != null && !footerIcon.trim().isEmpty() && !footerIcon.equalsIgnoreCase("none") && !footerIcon.equalsIgnoreCase("false")) {
-                    footer.addProperty("icon_url", applyPlaceholders(footerIcon.trim(), placeholders));
-                }
-                embed.add("footer", footer);
+                embed.add("footer", footerJson);
                 hasEmbedData = true;
             }
 
@@ -288,8 +274,7 @@ public class VelocityDiscordWebhook {
                 }
             }
 
-            Object tsObj = embedMap != null ? embedMap.get("timestamp") : eventData.get("timestamp");
-            if (Boolean.TRUE.equals(tsObj) || "true".equalsIgnoreCase(String.valueOf(tsObj)) || "now".equalsIgnoreCase(String.valueOf(tsObj))) {
+            if (footer.sendsTimestamp()) {
                 embed.addProperty("timestamp", Instant.now().toString());
                 hasEmbedData = true;
             }
@@ -369,6 +354,21 @@ public class VelocityDiscordWebhook {
         }).schedule();
 
         return future;
+    }
+
+    /**
+     * Turns whatever sits under {@code footer} into the plain map
+     * {@link WebhookFooter} reads. A file without a footer block keeps the old
+     * default footer, so the timestamp still shows up.
+     */
+    static Map<?, ?> footerSection(Object footerObj, String defaultText) {
+        if (footerObj instanceof String) {
+            return Map.of("content", footerObj);
+        }
+        if (footerObj instanceof Map) {
+            return (Map<?, ?>) footerObj;
+        }
+        return Map.of("content", defaultText);
     }
 
     private static void extractUrls(Object obj, List<String> target) {

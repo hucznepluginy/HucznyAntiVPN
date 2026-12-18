@@ -20,6 +20,7 @@ import java.util.concurrent.CompletableFuture;
 import org.bukkit.configuration.ConfigurationSection;
 import org.bukkit.configuration.file.FileConfiguration;
 import pl.hukalan.antivpn.universal.HucznyAntiVPN;
+import pl.hukalan.antivpn.universal.platform.WebhookFooter;
 
 public class PaperDiscordWebhook {
 
@@ -193,40 +194,20 @@ public class PaperDiscordWebhook {
                     cfg.getString("footer_icon",
                     cfg.getString("footer-icon-url", null)))))))));
 
-            if (footerObj instanceof String) {
-                String footerStr = ((String) footerObj).trim();
-                if (!footerStr.isEmpty()) {
-                    JsonObject footer = new JsonObject();
-                    footer.addProperty("text", applyPlaceholders(footerStr, placeholders));
-                    if (footerIcon != null && !footerIcon.trim().isEmpty() && !footerIcon.equalsIgnoreCase("none") && !footerIcon.equalsIgnoreCase("false")) {
-                        footer.addProperty("icon_url", applyPlaceholders(footerIcon.trim(), placeholders));
-                    }
-                    embed.add("footer", footer);
-                    hasEmbedData = true;
+            // Discord renders the timestamp inside the footer row, so it is only
+            // sent together with an enabled footer (see WebhookFooter).
+            boolean defaultTimestamp = cfg.getBoolean(eventPath + "timestamp",
+                    cfg.getBoolean(eventPath + "embed.timestamp", true));
+            WebhookFooter footer = WebhookFooter.parse(footerSection(footerObj, "HucznyAntiVPN (Paper)"),
+                    footerIcon, defaultTimestamp);
+
+            if (footer.hasText()) {
+                JsonObject footerJson = new JsonObject();
+                footerJson.addProperty("text", applyPlaceholders(footer.text(), placeholders));
+                if (footer.hasIcon()) {
+                    footerJson.addProperty("icon_url", applyPlaceholders(footer.icon(), placeholders));
                 }
-            } else if (footerObj instanceof ConfigurationSection) {
-                ConfigurationSection footerSec = (ConfigurationSection) footerObj;
-                String text = footerSec.getString("text", footerSec.getString("message", null));
-                if (footerSec.getBoolean("enabled", true) && text != null) {
-                    JsonObject footer = new JsonObject();
-                    footer.addProperty("text", applyPlaceholders(text, placeholders));
-                    String icon = footerSec.getString("icon-url",
-                            footerSec.getString("icon_url",
-                            footerSec.getString("icon",
-                            footerSec.getString("footer-icon", footerIcon))));
-                    if (icon != null && !icon.trim().isEmpty() && !icon.equalsIgnoreCase("none") && !icon.equalsIgnoreCase("false")) {
-                        footer.addProperty("icon_url", applyPlaceholders(icon.trim(), placeholders));
-                    }
-                    embed.add("footer", footer);
-                    hasEmbedData = true;
-                }
-            } else if (footerObj == null) {
-                JsonObject footer = new JsonObject();
-                footer.addProperty("text", "HucznyAntiVPN (Paper)");
-                if (footerIcon != null && !footerIcon.trim().isEmpty() && !footerIcon.equalsIgnoreCase("none") && !footerIcon.equalsIgnoreCase("false")) {
-                    footer.addProperty("icon_url", applyPlaceholders(footerIcon.trim(), placeholders));
-                }
-                embed.add("footer", footer);
+                embed.add("footer", footerJson);
                 hasEmbedData = true;
             }
 
@@ -259,9 +240,7 @@ public class PaperDiscordWebhook {
                 }
             }
 
-            boolean timestamp = cfg.getBoolean(eventPath + "timestamp",
-                    cfg.getBoolean(eventPath + "embed.timestamp", true));
-            if (timestamp) {
+            if (footer.sendsTimestamp()) {
                 embed.addProperty("timestamp", Instant.now().toString());
                 hasEmbedData = true;
             }
@@ -403,6 +382,26 @@ public class PaperDiscordWebhook {
         if ("vpn-block".equalsIgnoreCase(event)) return 0xED4245;
         if ("vpn-allow".equalsIgnoreCase(event)) return 0x57F287;
         return 0x3498DB;
+    }
+
+    /**
+     * Turns whatever sits under {@code footer} into the plain map
+     * {@link WebhookFooter} reads. A file without a footer block keeps the old
+     * default footer, so the timestamp still shows up.
+     */
+    static Map<?, ?> footerSection(Object footerObj, String defaultText) {
+        if (footerObj instanceof String) {
+            return Map.of("content", footerObj);
+        }
+        if (footerObj instanceof ConfigurationSection) {
+            ConfigurationSection section = (ConfigurationSection) footerObj;
+            Map<String, Object> map = new HashMap<>();
+            for (String key : section.getKeys(false)) {
+                map.put(key, section.get(key));
+            }
+            return map;
+        }
+        return Map.of("content", defaultText);
     }
 
     /** True for the example URL shipped in webhooks.yml (and legacy placeholders). */

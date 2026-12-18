@@ -9,6 +9,9 @@ urls:
 bot-name: "AntiVPN Guard"
 bot-avatar: "https://mc-heads.net/avatar/MHF_Shield"
 
+# Replaces the {SERVER} placeholder in every embed
+server-name: "My Server"
+
 # Placeholders: {PLAYER}, {IP}, {COUNTRY}, {ASN}, {SERVER}, {DATE}, {TIME}
 events:
   # You can use "content" or "embed"
@@ -24,6 +27,15 @@ events:
 
   # If you don't know how embeds works, send the test embed (/antivpn webhook test) and see what you can change
   # or ask us on our discord server! discord.gg/JpbpRBqSjV feel free to ask!
+
+  # Embed footer:
+  #   content   - the text next to the footer icon ({PLAYER}, {SERVER} ... all work here)
+  #   icon      - footer icon URL, leave empty "" to show the text only
+  #   timestamp - true adds the Discord date/time next to the footer text
+  #   enabled   - false removes the whole footer, the timestamp included
+  #               (Discord prints the timestamp inside the footer row, so a
+  #               "footer off + timestamp on" combination cannot exist)
+  # Setting "timestamp: false" keeps the footer text and drops only the date.
 
   vpn-block:
     enabled: true
